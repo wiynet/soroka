@@ -3654,7 +3654,7 @@ if (location.protocol === "http:" && location.hostname !== "localhost" && locati
    строка, которой в словаре нет, показывается по-русски. */
 window.SOROKA_EN = window.SOROKA_EN || {};
 /* английский словарь (около 110 КБ) нужен только при английском интерфейсе: русским он не скачивается */
-if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=3f321f1f"><\/script>');
+if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=5f23b024"><\/script>');
 window.T = function (text) {
   if (window.SOROKA_LANG !== "en") return text;
   var v = window.SOROKA_EN[text];
@@ -6016,7 +6016,7 @@ void main() {
   <form class="dlg" id="abForm" novalidate>
     <h2 class="ai-h"><span class="ai-ico" id="abIco"></span>ИИ-кредиты</h2>
     <div class="ab-bal"><div><span class="small muted">Кредиты</span><b id="abCred">0</b></div><div><span class="small muted">На счёте</span><b id="abMest">0 Mest</b></div></div>
-    <div class="small muted">1 Mest = 1 ИИ-кредит. Помощник тратит 1 кредит за каждые 2 секунды работы над ответом. Mestario AI 4.0 — бесплатно.</div>
+    <div class="small muted">1 Mest = 1 ИИ-кредит. Помощник тратит 1 кредит за каждые 2 секунды работы над ответом. Mestario AI 4.0 — бесплатно до 7 декабря, 13:00, потом 1 кредит за 0,5 секунды.</div>
     <div class="ab-chips" id="abChips"></div>
     <label class="field"><span>Сколько кредитов</span><input class="input" id="abAmt" type="number" inputmode="numeric" min="1" max="100000" step="1" value="50"></label>
     <div class="error" id="abErr" role="alert"></div>
@@ -6063,7 +6063,7 @@ void main() {
             </button>
           </div>
         </div>
-        <div class="ai-foot" id="aiFoot">Mestario AI 4.0 — бесплатно, остальные — 1 кредит за 2 секунды работы. ИИ может ошибаться.</div>
+        <div class="ai-foot" id="aiFoot">1 кредит — 2 секунды работы, у Mestario AI 4.0 — 0,5 секунды (до 7 декабря, 13:00 — бесплатно). ИИ может ошибаться.</div>
       </div>
     </section>
   </div>
@@ -16481,12 +16481,17 @@ const AI = { chats: [], id: null, msgs: [], busy: false, max: 5, effort: 0, mode
 // mul — во сколько раз дороже секунда работы (сервер считает так же)
 const AI_EFF = [{ k: "low", t: T("Лёгкое"), mul: 1 }, { k: "medium", t: T("Среднее"), mul: 1 }, { k: "high", t: T("Высокое"), mul: 1.5 }, { k: "xhigh", t: T("Очень высокое"), mul: 2 }, { k: "ultra", t: "Ultra", mul: 3 }];
 const aiEffWarn = (i) => { const md = AI_MODELS.find((m) => m.k === AI.model) || {}, mm = md.mul || 1, x = AI_EFF[i].mul * mm;
-  if (md.free) return T("Бесплатно — кредиты не тратятся");
+  if (md.free) return T("Акция: бесплатно до 7 декабря, 13:00");
+  if (md.k === "m40" && AI_EFF[i].mul === 1) return T("1 кредит — 0,5 секунды работы");
   return x === 1 ? T("1 кредит — 2 секунды работы") : (AI_EFF[i].mul === 1 ? T("Кредиты ×") : T("Думает дольше — кредиты ×")) + String(x).replace(".", ","); };
 // свои модели: на сервере каждая — своя модель Gemini/Gemma; если она недоступна, отвечает ближайшая ниже
-// все модели доступны без премиума; Mestario AI 4.0 (Gemini 4 Hydrogen) — бесплатно, остальные — 1 кредит за 2 секунды
+// все модели доступны без премиума; остальные — 1 кредит за 2 секунды.
+// Mestario AI 4.0 (Gemini 4 Hydrogen): акция — бесплатно до 7 декабря 13:00 по Баку, потом 1 кредит за 0,5 секунды (×4); сервер считает так же
+const M40_FREE_UNTIL = Date.parse("2026-12-07T09:00:00Z");
+const m40Free = () => Date.now() < M40_FREE_UNTIL;
 const AI_MODELS = [
-  { k: "m40", t: "Mestario AI 4.0", s: "AI 4.0", d: T("Новая и самая умная · бесплатно"), free: true },
+  m40Free() ? { k: "m40", t: "Mestario AI 4.0", s: "AI 4.0", d: T("Самая умная · акция: бесплатно до 7 декабря, 13:00"), free: true, promo: true }
+    : { k: "m40", t: "Mestario AI 4.0", s: "AI 4.0", d: T("Самая умная · 1 кредит — 0,5 секунды"), mul: 4 },
   { k: "m35", t: "Mestario AI 3.5", s: "AI 3.5", d: T("Мощная · кредиты ×1,5"), mul: 1.5 },
   { k: "m30", t: "Mestario AI 3.0", s: "AI 3.0", d: T("Умная — для сложных задач") },
   { k: "m25", t: "Mestario AI 2.5", s: "AI 2.5", d: T("Умная и быстрая — на каждый день") },
@@ -16754,7 +16759,7 @@ function aipEffView() {
   $("aiPick").dataset.l = photos ? "" : String(AI.effort);
   const lvl = h("b", { class: "aip-lvl", id: "aipLvl" }, photos ? m.t : AI_EFF[AI.effort].t);
   const mdl = h("button", { class: "aip-mdl", type: "button", onclick: () => { aipView = "mod"; aipSwap(aipModView, 1); } }, photos ? T("Сменить модель") : m.t, aipSvg(AIP_NEXT));
-  const rst = h("button", { class: "aip-btn", type: "button", title: T("Сбросить"), "aria-label": T("Сбросить"), onclick: () => { AI.model = "m40"; AI.effort = 0; aiSavePick(); aiPaintEffort(); aipSwap(aipEffView, -1); } }, aipSvg(AIP_RESET));
+  const rst = h("button", { class: "aip-btn", type: "button", title: T("Сбросить"), "aria-label": T("Сбросить"), onclick: () => { AI.model = m40Free() ? "m40" : "m25"; AI.effort = 0; aiSavePick(); aiPaintEffort(); aipSwap(aipEffView, -1); } }, aipSvg(AIP_RESET));
   const head = h("div", { class: "aip-head" }, h("span", { class: "aip-btn ic", "aria-hidden": "true" }, aipSvg(photos ? AIP_PIC : AIP_SPARK)), h("div", { class: "aip-mid" }, lvl, mdl), rst);
   if (photos) return h("div", { class: "aip-v" }, head, h("div", { class: "aip-note" }, T("Опишите картинку словами — ") + m.t + T(" нарисует её. 1 кредит — 2 секунды работы.")));
   const sl = h("div", { class: "aip-sl", id: "aipSl", role: "slider", tabindex: "0", "aria-label": T("Усилие"), "aria-valuemin": "0", "aria-valuemax": "4" },
@@ -16792,9 +16797,9 @@ function aipModView() {
     return h("button", { class: "aip-o" + (lock ? " lock" : ""), type: "button", role: "menuitemradio", "aria-checked": String(AI.model === m.k), "aria-disabled": lock ? "true" : null,
       onclick: () => {
         if (lock) { toast(m.t + T(" доступна с Premium. Без него — ") + aiModelOf(m.alt).t + "."); return; }
-        AI.model = m.k; aiSavePick(); aiPaintEffort(); aipView = "eff"; aipSwap(aipEffView, -1);
+        AI.model = m.k; aiSavePick(); try { localStorage.setItem("mestario.ai40", "1"); } catch (x) {} aiPaintEffort(); aipView = "eff"; aipSwap(aipEffView, -1);
       } },
-      h("span", {}, h("b", {}, m.t, m.prem ? h("i", { class: "aip-prem" }, "Premium") : m.free ? h("i", { class: "aip-prem aip-free" }, T("Бесплатно")) : null), h("small", {}, m.d)), aipSvg(AIP_CHECK));
+      h("span", {}, h("b", {}, m.t, m.prem ? h("i", { class: "aip-prem" }, "Premium") : m.free ? h("i", { class: "aip-prem aip-free" }, m.promo ? T("Акция") : T("Бесплатно")) : null), h("small", {}, m.d)), aipSvg(AIP_CHECK));
   };
   return h("div", { class: "aip-v" },
     h("div", { class: "aip-mh" }, h("button", { class: "aip-btn", type: "button", "aria-label": T("Назад"), onclick: () => { aipView = "eff"; aipSwap(aipEffView, -1); } }, aipSvg(AIP_BACK)), h("span", {}, T("Выбрать модель"))),
@@ -16831,9 +16836,13 @@ try {
   if (v != null && /^[0-4]$/.test(v)) AI.effort = Number(v);
   const mk = localStorage.getItem("mestario.aiModel");
   if (mk && (isPhotos(mk) || AI_MODELS.some((m) => m.k === mk))) AI.model = mk;
-  // появилась бесплатная Mestario AI 4.0: один раз переключаем на неё тех, у кого стояла прежняя модель по умолчанию
-  if (!localStorage.getItem("mestario.ai40") && (!mk || mk === "m25")) AI.model = "m40";
-  localStorage.setItem("mestario.ai40", "1");
+  // акция Mestario AI 4.0: пока она идёт, один раз переключаем на 4.0 тех, у кого стояла прежняя модель по умолчанию;
+  // акция кончилась — кого переключили мы сами, возвращаем на 2.5, чтобы кредиты не уходили вчетверо быстрее без их ведома
+  const fl = localStorage.getItem("mestario.ai40");
+  if (!fl && m40Free() && (!mk || mk === "m25")) { AI.model = "m40"; localStorage.setItem("mestario.ai40", "auto"); }
+  else if (!fl) localStorage.setItem("mestario.ai40", "1");
+  if (!mk && !m40Free() && AI.model === "m40") AI.model = "m25";   // после акции модель по умолчанию — снова 2.5
+  else if (fl === "auto" && !m40Free()) { if (AI.model === "m40") { AI.model = "m25"; localStorage.setItem("mestario.aiModel", "m25"); } localStorage.setItem("mestario.ai40", "1"); }
 } catch (e) {}
 // вложения: до 6 картинок
 $("aiAdd").addEventListener("mousedown", (e) => e.preventDefault());
@@ -16947,7 +16956,7 @@ async function aiSend() {
   if (AI.rec) aiStopRec();
   const text = aiTa.value.trim(), atts = AI.att.slice();
   if (!text && !atts.length) return;
-  if (!state.isAdmin && aiCredits < 1 && !(aiModelOf(AI.model).free)) { toast(T("ИИ-кредиты закончились. Бесплатно отвечает Mestario AI 4.0, а кредиты можно купить: 1 Mest = 1 кредит.")); openAiBuy(); return; }
+  if (!state.isAdmin && aiCredits < 1 && !(aiModelOf(AI.model).free)) { toast((m40Free() ? T("ИИ-кредиты закончились. До 7 декабря, 13:00 бесплатно отвечает Mestario AI 4.0, а кредиты можно купить: 1 Mest = 1 кредит.") : T("ИИ-кредиты закончились. 1 Mest = 1 кредит."))); openAiBuy(); return; }
   AI.busy = true; aiAct();
   try {
     let id = AI.id;

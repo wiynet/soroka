@@ -1,6 +1,6 @@
 // Mestario: ИИ-помощник. Работает как собеседник @ai в личном чате (вызывается триггером базы на каждое
 // сообщение боту) и в старом окне «один вопрос». Кредиты списываются за время работы модели:
-// 1 ИИ-кредит за каждые 2 секунды работы; Mestario AI 4.0 — бесплатно. Админам сайта — без ограничений.
+// 1 ИИ-кредит за каждые 2 секунды работы; Mestario AI 4.0 — бесплатно до 07.12.2026 13:00 (Баку), потом 1 кредит за 0,5 с. Админам сайта — без ограничений.
 // Отвечает Google Gemini (бесплатная модель Flash). Ключ хранится только в базе (private.ai_config),
 // функция получает его через ai_server_config() с правами service_role; в репозитории ключа нет.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -80,7 +80,9 @@ async function listAll(k: string) {
 }
 // Mestario AI 3.0 — самая умная (Gemini Pro), 2.5 — Gemini Flash, 2.0 — Flash-Lite, 1.5 — большая Gemma, 1.0 — лёгкая Gemma.
 // Если модель уровня недоступна (нет в ключе, лимит), берём следующую ниже — никогда не выше.
-// Mestario AI 4.0 — Gemini 4 Hydrogen, бесплатно для всех
+// Mestario AI 4.0 — Gemini 4 Hydrogen. Акция: бесплатно до 7 декабря 2026, 13:00 по Баку; потом 1 кредит за 0,5 секунды
+const M40_FREE_UNTIL = Date.parse("2026-12-07T09:00:00Z");
+const m40Free = () => Date.now() < M40_FREE_UNTIL;
 const TIERS: string[] = ["m40", "m30", "m25", "m20", "m15", "m10"];
 const TIER_NAME: Record<string, string> = { m40: "Mestario AI 4.0", m35: "Mestario AI 3.5", m30: "Mestario AI 3.0", m25: "Mestario AI 2.5", m20: "Mestario AI 2.0", m15: "Mestario AI 1.5", m10: "Mestario AI 1.0", photos: "Mestario Photos 1", photos2: "Mestario Photos 2" };
 function tierGroups(all: string[]) {
@@ -615,7 +617,7 @@ async function botReply(messageId: number) {
   if (!unlimited) {
     balance = Number(bal.data) || 0;
     if (balance < 1) {
-      await say("У вас нет ИИ-кредитов. Я списываю 1 кредит за каждые 2 секунды работы над ответом. В окне ИИ есть бесплатная модель Mestario AI 4.0.\nКупить кредиты можно за Mest: кнопка «+ Кредиты» вверху этого чата (1 Mest = 1 кредит).");
+      await say("У вас нет ИИ-кредитов. Я списываю 1 кредит за каждые 2 секунды работы над ответом. В окне ИИ до 7 декабря, 13:00 бесплатно отвечает Mestario AI 4.0.\nКупить кредиты можно за Mest: кнопка «+ Кредиты» вверху этого чата (1 Mest = 1 кредит).");
       return "no credits";
     }
   }
@@ -1053,8 +1055,8 @@ async function aiChat(req: Request, input: any) {
     sb.rpc("ai_balance", { p_user: uid })]);
   if (!p || p.banned_at || p.deleted_at) return reply({ error: "not allowed" }, 403);
   if (!chat || chat.user_id !== uid) return reply({ error: "not found" }, 404);
-  // все модели доступны без премиума (за кредиты); Mestario AI 4.0 — бесплатно
-  const freeTier = tier === "m40";
+  // все модели доступны без премиума (за кредиты); Mestario AI 4.0 — бесплатно, пока идёт акция
+  const freeTier = tier === "m40" && m40Free();
   const text = String(input.text ?? "").trim().slice(0, 8000);
   const imgs: string[] = (Array.isArray(input.images) ? input.images : []).map(String)
     .filter((x: string) => x.startsWith(uid + "/") && !x.includes("..") && x.length < 200).slice(0, 6);
@@ -1180,8 +1182,9 @@ async function aiChat(req: Request, input: any) {
         const secs = Math.max(1, Math.ceil((Date.now() - t0) / 1000));
         // дольше думает — дороже: Лёгкое и Среднее ×1, Высокое ×1.5, Очень высокое ×2, Ultra ×3 (картинки — по секундам)
         // Mestario AI 3.5 (DeepSeek) — ещё ×1.5
-        const mul = imagePrompt ? 1 : [1, 1, 1.5, 2, 3][Math.max(0, EFFORTS.indexOf(effort))] * (used === "m35" ? 1.5 : 1);
-        // 1 кредит — 2 секунды работы; Mestario AI 4.0 (текст) — бесплатно
+        // Mestario AI 4.0 после акции — 1 кредит за 0,5 с, то есть вчетверо дороже обычных 2 с
+        const mul = imagePrompt ? 1 : [1, 1, 1.5, 2, 3][Math.max(0, EFFORTS.indexOf(effort))] * (used === "m35" ? 1.5 : used === "m40" ? 4 : 1);
+        // 1 кредит — 2 секунды работы; Mestario AI 4.0 (текст) — бесплатно на время акции
         const free = freeTier && !imagePrompt;
         const cost = free ? 0 : Math.max(1, Math.ceil(secs * mul / 2));
         let charged: number | null = null, credits: number | null = null;
