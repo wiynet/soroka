@@ -85,32 +85,20 @@ const M40_FREE_UNTIL = Date.parse("2026-12-07T09:00:00Z");
 const m40Free = () => Date.now() < M40_FREE_UNTIL;
 const TIERS: string[] = ["m40", "m30", "m25", "m20", "m15", "m10"];
 const TIER_NAME: Record<string, string> = { m40: "Mestario AI 4.0", m35: "Mestario AI 3.5", m30: "Mestario AI 3.0", m25: "Mestario AI 2.5", m20: "Mestario AI 2.0", m15: "Mestario AI 1.5", m10: "Mestario AI 1.0", photos: "Mestario Photos 1", photos2: "Mestario Photos 2" };
-function tierGroups(all: string[]) {
-  const ver = (n: string) => Number((/(?:gemini|gemma)-(\d+(?:\.\d+)?)/.exec(n) || [])[1] || 0);
-  const pick = (re: RegExp, latest?: string) => {
-    const xs = all.filter((n) => re.test(n)).sort((a, b) => ver(b) - ver(a) || (a.includes("preview") ? 1 : 0) - (b.includes("preview") ? 1 : 0));
-    if (latest && all.includes(latest)) xs.push(latest);
-    return xs.filter((n) => ver(n) >= 2.5 || n.startsWith("gemma") || n.endsWith("-latest"));
-  };
-  // 3.0 — Pro (если у ключа есть квота), затем три самые новые Flash; 2.5 — Flash постарше
-  const flash = pick(/^gemini-[\d.]+-flash(-preview)?$/, "gemini-flash-latest");
-  const fresh = flash.filter((n) => !n.endsWith("-latest")).slice(0, 3);
-  return {
-    m40: ["gemini-4-hydrogen"].filter((n) => all.includes(n)),
-    m30: [...pick(/^gemini-[\d.]+-pro(-preview)?$/, "gemini-pro-latest"), ...fresh],
-    m25: flash.filter((n) => !fresh.includes(n)),
-    m20: pick(/^gemini-[\d.]+-flash-lite(-preview)?$/, "gemini-flash-lite-latest"),
-    m15: ["gemma-4-31b-it", "gemma-3-27b-it", "gemma-3-12b-it"].filter((n) => all.includes(n)),
-    m10: ["gemma-4-26b-a4b-it", "gemma-3n-e4b-it", "gemma-3-4b-it"].filter((n) => all.includes(n)),
-  } as Record<string, string[]>;
-}
-async function tierModels(k: string, tier: string) {
-  const g = tierGroups(await listAll(k));
-  const start = Math.max(0, TIERS.indexOf(tier));
-  const out: { model: string; tier: string }[] = [];
-  // свой уровень и ниже; у 1.5 и 1.0 запас — Flash-Lite (2.0), чтобы ответ был всегда
-  for (const t of [...TIERS.slice(start), ...(start >= 3 ? ["m20"] : [])]) for (const m of g[t] || []) if (!out.some((x) => x.model === m)) out.push({ model: m, tier: t });
-  return out;
+// у каждой модели Mestario AI — своя модель Google, без подмены: выбрали 4.0 — отвечает Gemini 4 Hydrogen, и так далее.
+// Если своя модель занята, повторяем её же, а не отвечаем другой (3.5 — DeepSeek, если в секретах есть его ключ)
+const TIER_MODEL: Record<string, string> = {
+  m40: "gemini-4-hydrogen",
+  m35: "gemini-3.6-flash",
+  m30: "gemini-3.5-flash",
+  m25: "gemini-3-flash-preview",
+  m20: "gemini-3.5-flash-lite",
+  m15: "gemma-4-31b-it",
+  m10: "gemma-4-26b-a4b-it",
+};
+async function tierModels(_k: string, tier: string) {
+  const m = TIER_MODEL[tier];
+  return m ? [{ model: m, tier }] : [];
 }
 type Turn = { role: "user" | "model"; text: string };
 const isPrem = (p: any) => !!(p && (p.is_admin || (p.premium_until && new Date(p.premium_until).getTime() > Date.now())));
@@ -1048,7 +1036,7 @@ async function aiChat(req: Request, input: any) {
   const uid = au?.user?.id;
   if (!uid) return reply({ error: "auth" }, 401);
   if (!k) return reply({ error: "not configured" }, 503);
-  let listP = tierModels(k, photoTier(tier) ? "m25" : tier === "m35" ? "m30" : tier).catch(() => [] as { model: string; tier: string }[]);
+  const listP = tierModels(k, photoTier(tier) ? "m25" : tier);
   const [{ data: p }, { data: chat }, bal] = await Promise.all([
     sb.from("profiles").select("banned_at,deleted_at,is_admin,premium_until").eq("id", uid).maybeSingle(),
     sb.from("ai_chats").select("id,user_id,title").eq("id", String(input.ai_chat)).maybeSingle(),
@@ -1132,30 +1120,21 @@ async function aiChat(req: Request, input: any) {
               if (ws.context && lastC && lastC.role === "user") { lastC.parts.push({ text: ws.context }); sources = ws.sources; }
             }
           }
-          const all = await listP;
-          const free = (xs: { model: string; tier: string }[]) => xs.filter((x) => (blocked.get(x.model) || 0) < Date.now());
-          // сначала — только модели выбранного уровня (иначе отвечала «чужая» модель); остальные — лишь если свои все молчат
-          const ownAll = all.filter((x) => x.tier === tier), rest = all.filter((x) => x.tier !== tier);
-          const own = free(ownAll).length ? free(ownAll) : ownAll;
-          const delay = [2500, 4000, 9000, 15000, 25000][Math.max(0, EFFORTS.indexOf(effort))];
+          // строго своя модель: без перехода на модели других уровней и без запасного ИИ — подпись всегда честная
+          const own = (await listP)[0];
           const gemmaTier = tier === "m15" || tier === "m10";
-          const runOn = (xs: { model: string; tier: string }[], d: number) => race(xs.slice(0, 6).map((x) => x.model), d,
-            (m, sig, mine) => streamContents(k, m, contents, effort, (piece) => { if (mine()) onPiece(piece); }, sig), blockFor);
-          // Mestario AI 3.5 — сначала DeepSeek; если не ответил, дальше — модели 3.0 и ниже
-          const ds = tier === "m35" ? await streamDeepSeek(contents, effort, onPiece) : null;
-          if (ds && !ds.ok) console.error("deepseek", ds.status, ds.err);
-          let won = ds && (ds.ok || sent) ? { res: ds, model: "deepseek" }
-            : own.length ? await runOn(own, gemmaTier ? Math.max(delay, 20000) : delay) : { res: { ok: false, status: 503 } as Try, model: "" };
-          if (!won.res.ok && !sent) { const r2 = free(rest); if (r2.length) won = await runOn(r2, delay); }
-          res = won.res;
-          used = won.model === "deepseek" ? "m35" : (all.find((x) => x.model === won.model) || { tier }).tier;
-          if ((!res || !res.ok) && !sent && !imgs.length) {
-            used = "m10";
-            // запасной ИИ без картинок
-            const fb = await pollinationsText(contents.map((c) => ({ role: c.role, text: c.parts.map((x) => x.text || "").join("\n") })) as Turn[], AI_SYS);
-            if (fb.ok) { res = fb; onPiece(fb.text); }
+          const runOwn = () => own ? streamContents(k, own.model, contents, effort, onPiece) : Promise.resolve({ ok: false, status: 503, err: "no model" } as Try);
+          const useDs = tier === "m35" && !!Deno.env.get("DEEPSEEK_API_KEY");
+          const once = () => useDs ? streamDeepSeek(contents, effort, onPiece) : runOwn();
+          res = await once();
+          // занята или сбой, а ответ ещё не начался — пробуем ту же модель ещё раз (до двух повторов)
+          for (let n = 0; n < 2 && res && !res.ok && !sent && [429, 500, 502, 503, 504].includes(res.status); n++) {
+            console.error("retry", tier, res.status, String(res.err || "").slice(0, 120));
+            await new Promise((z) => setTimeout(z, gemmaTier ? 2500 : 1500 * (n + 1)));
+            res = await once();
           }
-          if (!res || (!res.ok && !sent)) return await fail(res?.status === 429 ? "busy" : "ai");
+          used = tier;
+          if (!res || (!res.ok && !sent)) { console.error("model failed", tier, res?.status, res?.err); return await fail(res?.status === 429 || res?.status === 503 ? "busy" : "ai"); }
           if (held && !hidden) out({ d: held });
           if (sources.length && !hidden && sent.trim()) { const src = "\n\nИсточники: " + sources.join(", "); sent += src; out({ d: src }); }
           answer = sent.trim();
@@ -1288,7 +1267,7 @@ Deno.serve(async (req) => {
       // проверка уровней Mestario AI: какая модель отвечает на каждом и сколько это занимает (без пользователя и кредитов)
       if (input.tiers) {
         const k = await key(); const res: any[] = [];
-        for (const t of TIERS) for (const eff of ["low", "high"]) {
+        for (const t of ["m40", "m35", "m30", "m25", "m20", "m15", "m10"]) for (const eff of ["low", "high"]) {
           // как в настоящем чате: гонка моделей; first — когда пришёл первый кусок ответа
           const list = (await tierModels(k, t)).filter((x) => (blocked.get(x.model) || 0) < Date.now()).slice(0, 6);
           const delay = [2500, 4000, 9000, 15000, 25000][Math.max(0, EFFORTS.indexOf(eff))];
