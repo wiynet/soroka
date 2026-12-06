@@ -2125,6 +2125,7 @@ button.aip-btn:active { transform: scale(.9); }
 .aip-o[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .aip-o b { display: block; font-size: 13.5px; font-weight: 650; }
 .aip-o small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); }
+.aip-prem.aip-free { background: linear-gradient(135deg, #22c55e, #0ea5a4); }
 .aip-prem { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: .02em; vertical-align: 1px; color: #fff; background: linear-gradient(135deg, #8b5cf6, #ec4899); }
 .aip-o.lock { opacity: .62; }
 .aip-o.lock svg { visibility: hidden; }
@@ -2934,7 +2935,9 @@ dialog.full { width: 100%; height: 100vh; height: 100dvh; max-width: none; max-h
 html { -webkit-tap-highlight-color: transparent; }
 button, a, .row, .srow, label.toggle { touch-action: manipulation; }
 #msgs, #chatList, .scroll { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-#chatList > .row { content-visibility: auto; contain-intrinsic-size: auto 68px; }
+/* заготовка размера строки вне экрана — ровно высота содержимого строки (замеряется в renderListNow): иначе новая строка
+   на кадр раскладывается выше настоящей, и весь список под ней прыгает */
+#chatList > .row { content-visibility: auto; contain-intrinsic-size: auto var(--row-c, 46px); }
 .row.skel { pointer-events: none; }
 .row.skel .sk-av { width: 48px; height: 48px; border-radius: 50%; flex: none; background: var(--panel-2); }
 .row.skel .sk-lines { display: grid; gap: 8px; flex: 1; }
@@ -3651,7 +3654,7 @@ if (location.protocol === "http:" && location.hostname !== "localhost" && locati
    строка, которой в словаре нет, показывается по-русски. */
 window.SOROKA_EN = window.SOROKA_EN || {};
 /* английский словарь (около 110 КБ) нужен только при английском интерфейсе: русским он не скачивается */
-if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=eb6126b8cc"><\/script>');
+if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=3f321f1f"><\/script>');
 window.T = function (text) {
   if (window.SOROKA_LANG !== "en") return text;
   var v = window.SOROKA_EN[text];
@@ -4572,8 +4575,7 @@ void main() {
       <div class="set-label">Что даёт премиум</div>
       <div class="feats">
         <div class="feat"><span class="pico violet" data-i="crown" aria-hidden="true"></span><b>Значок премиума</b><span>Кристальная корона рядом с именем в чатах, поиске и профиле.</span></div>
-        <div class="feat"><span class="pico gold" data-i="ai" aria-hidden="true"></span><b>Mestario AI 3.5, 3.0 и Photos 2</b><span>Самая умная модель ИИ и рисовалка с лучшим качеством.</span></div>
-        <div class="feat"><span class="pico blue" data-i="file" aria-hidden="true"></span><b>Файлы до 100 МБ</b><span>Отправляйте фото, видео и файлы до 100 МБ вместо 20.</span></div>
+                <div class="feat"><span class="pico blue" data-i="file" aria-hidden="true"></span><b>Файлы до 100 МБ</b><span>Отправляйте фото, видео и файлы до 100 МБ вместо 20.</span></div>
         <div class="feat"><span class="pico pink" data-i="palette" aria-hidden="true"></span><b>Свой цвет имени</b><span>Выберите цвет, которым ваше имя видят все.</span></div>
         <div class="feat"><span class="pico teal" data-i="gem" aria-hidden="true"></span><b>NFT на профиле</b><span>Наденьте коллекционный подарок: его фон украсит профиль, а значок встанет у имени.</span></div>
         <div class="feat"><span class="pico orange" data-i="coinf" aria-hidden="true"></span><b>50 Mest каждый месяц</b><span>Раз в 30 дней забирайте бонус прямо на счёт.</span></div>
@@ -6014,7 +6016,7 @@ void main() {
   <form class="dlg" id="abForm" novalidate>
     <h2 class="ai-h"><span class="ai-ico" id="abIco"></span>ИИ-кредиты</h2>
     <div class="ab-bal"><div><span class="small muted">Кредиты</span><b id="abCred">0</b></div><div><span class="small muted">На счёте</span><b id="abMest">0 Mest</b></div></div>
-    <div class="small muted">1 Mest = 1 ИИ-кредит. Помощник тратит 1 кредит за каждую секунду работы над ответом.</div>
+    <div class="small muted">1 Mest = 1 ИИ-кредит. Помощник тратит 1 кредит за каждые 2 секунды работы над ответом. Mestario AI 4.0 — бесплатно.</div>
     <div class="ab-chips" id="abChips"></div>
     <label class="field"><span>Сколько кредитов</span><input class="input" id="abAmt" type="number" inputmode="numeric" min="1" max="100000" step="1" value="50"></label>
     <div class="error" id="abErr" role="alert"></div>
@@ -6061,7 +6063,7 @@ void main() {
             </button>
           </div>
         </div>
-        <div class="ai-foot" id="aiFoot">1 кредит — 1 секунда работы над ответом. ИИ может ошибаться.</div>
+        <div class="ai-foot" id="aiFoot">Mestario AI 4.0 — бесплатно, остальные — 1 кредит за 2 секунды работы. ИИ может ошибаться.</div>
       </div>
     </section>
   </div>
@@ -7940,6 +7942,17 @@ function renderList() {
   });
   return listWait;
 }
+// высота содержимого строки списка (без отступов): по ней браузер резервирует место под строки, которых ещё не видно
+function rowSize(list) {
+  for (const r of list.children) {
+    if (!r.dataset.cid) continue;
+    const av = r.querySelector(":scope > .avatar"), tx = r.querySelector(":scope > .txt");
+    if (!av || !av.offsetHeight) continue;   // строка вне экрана ещё не разложена — по ней не мерим
+    const c = Math.ceil(Math.max(av.offsetHeight, tx ? tx.offsetHeight : 0));
+    if (String(c) !== list.dataset.rowc) { list.dataset.rowc = String(c); list.style.setProperty("--row-c", c + "px"); }
+    return;
+  }
+}
 async function renderListNow() {
   paintStoryBar();
   const list = $("chatList"), q = $("search").value.trim();
@@ -7967,10 +7980,15 @@ async function renderListNow() {
         // своя папка показывает и архивные чаты; «Личные», «Группы», «Каналы» — только из основного списка
         const ft = folderTab, pool = ft.startsWith("f") ? chats.filter((c) => inFolder(c, ft)) : main.filter((c) => inFolder(c, ft));
         const pins = pool.filter((c) => c.pinAt).sort((a, b) => (a.pinAt < b.pinAt ? 1 : -1));
-        const rows = [...pins.map(chatRowCached), ...pool.filter((c) => !c.pinAt).map(chatRowCached)];
-        if (!rows.length) rows.push(h("div", { class: "empty-note" }, ft.startsWith("f") ? T("В папке пока нет чатов. Нажмите на неё правой кнопкой мыши или удерживайте, чтобы изменить.") : T("Здесь пока пусто.")));
-        flipList(list, () => syncKids(list, [...(arch.length && ft === "all" ? [archiveRow(arch)] : []), ...rows]));
+        // строки собираем уже внутри flipList, после замера: новая строка забирает аватарку у старой,
+        // и старая, оставшись без неё, на замере была бы ниже — список дёргался бы на каждом обновлении
+        flipList(list, () => {
+          const rows = [...pins.map(chatRowCached), ...pool.filter((c) => !c.pinAt).map(chatRowCached)];
+          if (!rows.length) rows.push(h("div", { class: "empty-note" }, ft.startsWith("f") ? T("В папке пока нет чатов. Нажмите на неё правой кнопкой мыши или удерживайте, чтобы изменить.") : T("Здесь пока пусто.")));
+          syncKids(list, [...(arch.length && ft === "all" ? [archiveRow(arch)] : []), ...rows]);
+        });
       }
+      rowSize(list);
     }
     return;
   }
@@ -8156,6 +8174,7 @@ async function openChat(id) {
   $("app").classList.add("chat-open");
   if (!wasOpen) chatSlideIn();
   renderHead();
+  cmpPlace();   // значки в поле ввода — сразу на места, ещё до первого кадра открытого чата
   // на телефоне список под чатом перерисуем после въезда — чтобы анимация не спотыкалась
   if (!wasOpen && phoneLayout()) setTimeout(renderList, aMs(420)); else renderList();
   const pendingHere = () => outbox.filter((t) => t.chat_id === id && !t.done);   // недоставленное остаётся видно
@@ -8239,7 +8258,45 @@ function closeChat(quiet) {
 }
 $("back").addEventListener("click", () => { if (phoneLayout()) chatBack(0); else closeChat(); });
 
-function scrollDown() { const m = $("msgs"); m.scrollTop = m.scrollHeight; }
+function scrollDown() { const m = $("msgs"); m.scrollTop = m.scrollHeight; msgAtBottom = true; }
+/* переписка не дёргается, когда что-то в ней меняет высоту (догрузилось фото, появились реакции, превью ссылки):
+   — человек внизу — остаёмся внизу;
+   — читает выше — то, что у него на экране, стоит на месте, даже если выросло сообщение над ним.
+   Chrome и Android держат место сами (overflow-anchor), а Safari и приложение на iPhone так не умеют — там это делаем мы. */
+var msgAtBottom = true;
+const msgSizes = new WeakMap();
+const NATIVE_ANCHOR = !!(window.CSS && CSS.supports && CSS.supports("overflow-anchor", "auto")) && !window.__noNativeAnchor;
+const msgRO = window.ResizeObserver ? new ResizeObserver((es) => {
+  const box = $("msgs");
+  if (!box.clientHeight) { for (const e of es) msgSizes.delete(e.target); return; }   // чат скрыт: размеры нулевые, не считаем
+  const kids = [...box.children], idx = new Map(kids.map((k, i) => [k, i]));
+  const top = box.getBoundingClientRect().top;
+  let shift = 0, fix = 0, grew = false;
+  for (const e of es.slice().sort((a, b) => (idx.get(a.target) ?? 1e9) - (idx.get(b.target) ?? 1e9))) {
+    const el = e.target;
+    if (el.parentNode !== box) { msgRO.unobserve(el); msgSizes.delete(el); continue; }
+    const hh = e.borderBoxSize && e.borderBoxSize[0] ? e.borderBoxSize[0].blockSize : el.offsetHeight;
+    const old = msgSizes.get(el);
+    if (!hh) { msgSizes.delete(el); continue; }
+    msgSizes.set(el, hh);
+    if (old == null) continue;   // только что появилось — место под ним уже учли при отрисовке
+    const d = hh - old;
+    if (Math.abs(d) < 0.5) continue;
+    grew = true;
+    // где сообщение было до изменения: всё, что выросло выше него, уже сдвинуло его вниз
+    const r = el.getBoundingClientRect(), oldBottom = r.top - shift + old;
+    if (oldBottom <= top + 1) fix += d;
+    shift += d;
+  }
+  if (!grew) return;
+  if (msgAtBottom) { box.scrollTop = box.scrollHeight; return; }
+  if (fix && !NATIVE_ANCHOR) box.scrollTop += fix;
+}) : null;
+function watchMsgSizes() {
+  if (!msgRO) return;
+  for (const k of $("msgs").children) if (!msgSizes.has(k)) { msgSizes.set(k, null); msgRO.observe(k); }
+}
+$("msgs").addEventListener("scroll", () => { const m = $("msgs"); msgAtBottom = m.scrollHeight - m.scrollTop - m.clientHeight < 8; }, { passive: true });
 function nearBottom() { const m = $("msgs"); return m.scrollHeight - m.scrollTop - m.clientHeight < 120; }
 
 /* ---------- форматирование: **жирный**, __курсив__, ~~зачёркнутый~~, `моно`, ||скрытый|| ---------- */
@@ -8437,8 +8494,19 @@ function photoDims(m, img) {
   if (old && old[0] === v[0] && old[1] === v[1]) return;
   d[m.file_path] = v; dimsSave();
 }
+// «.d1280x960» в имени файла — размеры фото, записанные при отправке
+async function fileDims(file) {
+  try {
+    if (!window.createImageBitmap) return "";
+    const bm = await createImageBitmap(file);
+    const w = bm.width, hh = bm.height;
+    if (bm.close) bm.close();
+    return w > 0 && hh > 0 && w < 100000 && hh < 100000 ? ".d" + w + "x" + hh : "";
+  } catch (e) { return ""; }
+}
+function pathDims(path) { const x = /\.d(\d{1,5})x(\d{1,5})(?:\.[A-Za-z0-9]{1,8})?$/.exec(path || ""); return x ? [+x[1], +x[2]] : null; }
 function photoBox(img, m) {
-  const v = m.file_path && dimsMap()[m.file_path];
+  const v = m.file_path && (dimsMap()[m.file_path] || pathDims(m.file_path));
   if (!v || !v[0] || !v[1]) return false;
   // тот же размер, что браузер даст загруженному фото: не шире пузыря, своей ширины и 340px по высоте, пропорции свои
   img.style.aspectRatio = v[0] + " / " + v[1];
@@ -8852,7 +8920,7 @@ function renderMsgs(newId) {
   }
   if (!state.msgs.length && greetFits(state.chats.get(state.activeId))) kids.push(greetCard());
   else if (!state.msgs.length) kids.push(h("div", { class: "empty-note" }, isAiChat(state.chats.get(state.activeId))
-    ? T("Это ИИ-помощник Mestario. Напишите вопрос — ответ придёт сюда же, можно уточнять. За каждую секунду работы списывается 1 ИИ-кредит.")
+    ? T("Это ИИ-помощник Mestario. Напишите вопрос — ответ придёт сюда же, можно уточнять. За каждые 2 секунды работы списывается 1 ИИ-кредит.")
     : T("Здесь пока пусто. Напишите первое сообщение.")));
   let prev = "";
   const chat = state.chats.get(state.activeId);
@@ -8880,6 +8948,7 @@ function renderMsgs(newId) {
   msgStick = null;
   const before = msgsBefore();
   syncKids($("msgs"), kids);
+  watchMsgSizes();
   if (selMode) paintSel();
   paintBotKb();
   if (before && before.length) {
@@ -10817,7 +10886,9 @@ async function deliverOne(t, someSent) {
       if (!t._path) {
         const ext = (/\.([A-Za-z0-9]{1,8})$/.exec(file.name) || [])[1];
         const tag = t.video_secs != null && (VN_TAG.exec(file.name) || [])[1];   // форма видеосообщения
-        const path = chatId + "/" + randomId() + (tag ? ".s-" + tag : "") + (ext ? "." + ext.toLowerCase() : "");
+        // размеры фото — прямо в имени файла: у собеседника место под фото сразу нужное, переписка не прыгает при загрузке
+        const dim = !tag && t.voice_secs == null && /^image\/(?!svg)/.test(file.type || "") ? await fileDims(file) : "";
+        const path = chatId + "/" + randomId() + (tag ? ".s-" + tag : "") + dim + (ext ? "." + ext.toLowerCase() : "");
         const up = await sb.storage.from("attachments").upload(path, file, { contentType: file.type || "application/octet-stream" });
         if (up.error) { toast(someSent ? T("Часть файлов не загрузилась.") : T("Не удалось загрузить файл. Сообщение не отправлено.")); return false; }
         t._path = path;   // при повторе файл второй раз не загружаем
@@ -11258,7 +11329,8 @@ async function forwardTo(c) {
       if (m.file_path) {
         const ext = (/\.([A-Za-z0-9]{1,8})$/.exec(m.file_path) || [])[1];
         const tag = m.video_secs != null && (VN_TAG.exec(m.file_path) || [])[1];   // форма видеосообщения едет вместе с файлом
-        path = c.id + "/" + randomId() + (tag ? ".s-" + tag : "") + (ext ? "." + ext : "");
+        const dm = pathDims(m.file_path) || (dimsMap()[m.file_path]);   // размеры фото переезжают вместе с файлом
+        path = c.id + "/" + randomId() + (tag ? ".s-" + tag : "") + (dm && /^image\//.test(m.file_type || "") ? ".d" + dm[0] + "x" + dm[1] : "") + (ext ? "." + ext : "");
         const cp = await sb.storage.from("attachments").copy(m.file_path, path);
         if (cp.error) break;
       }
@@ -14728,7 +14800,7 @@ const PREMIUM_TON = {
   payMest: () => sb.rpc("buy_premium"),
   title: () => T("Mestario Premium на 30 дней"), sub: () => T("Значок, свой цвет имени, баннер профиля и другое"),
   kick: () => T("Больше возможностей"),
-  feats: () => [T("Значок премиума у имени"), T("Mestario AI 3.5, 3.0 и Photos 2"), T("Файлы до 100 МБ"), T("Свой цвет имени"),
+  feats: () => [T("Значок премиума у имени"), T("Файлы до 100 МБ"), T("Свой цвет имени"),
     T("50 Mest и подарок каждый месяц"), T("Баннер профиля: фото, GIF или видео"), T("Показ экрана в HD и особые фоны")],
   hint: () => T("Премиум включится сам, обычно через 10–30 секунд после того, как сеть подтвердит перевод. Окно можно закрыть."),
   create: () => sb.rpc("ton_order_premium"),
@@ -16404,29 +16476,32 @@ function cacheChanged(m) {
 $("aiIco").append(icon("ai")); $("abIco").append(icon("ai"));
 function credText(n) { return n + " " + plural(n, T("кредит"), T("кредита"), T("кредитов")); }
 let aiCredits = 0;
-const AI = { chats: [], id: null, msgs: [], busy: false, max: 5, effort: 0, model: "m25", att: [], rec: null, urls: new Map(), gal: null, pickOpen: false, ptr: 0 };
-// усилие: сколько модель думает перед ответом (дольше думает — больше кредитов, кредит = секунда)
+const AI = { chats: [], id: null, msgs: [], busy: false, max: 5, effort: 0, model: "m40", att: [], rec: null, urls: new Map(), gal: null, pickOpen: false, ptr: 0 };
+// усилие: сколько модель думает перед ответом (дольше думает — больше кредитов, кредит = 2 секунды)
 // mul — во сколько раз дороже секунда работы (сервер считает так же)
 const AI_EFF = [{ k: "low", t: T("Лёгкое"), mul: 1 }, { k: "medium", t: T("Среднее"), mul: 1 }, { k: "high", t: T("Высокое"), mul: 1.5 }, { k: "xhigh", t: T("Очень высокое"), mul: 2 }, { k: "ultra", t: "Ultra", mul: 3 }];
-const aiEffWarn = (i) => { const mm = (AI_MODELS.find((m) => m.k === AI.model) || {}).mul || 1, x = AI_EFF[i].mul * mm;
-  return x === 1 ? T("1 кредит — секунда работы") : (AI_EFF[i].mul === 1 ? T("Кредиты ×") : T("Думает дольше — кредиты ×")) + String(x).replace(".", ","); };
+const aiEffWarn = (i) => { const md = AI_MODELS.find((m) => m.k === AI.model) || {}, mm = md.mul || 1, x = AI_EFF[i].mul * mm;
+  if (md.free) return T("Бесплатно — кредиты не тратятся");
+  return x === 1 ? T("1 кредит — 2 секунды работы") : (AI_EFF[i].mul === 1 ? T("Кредиты ×") : T("Думает дольше — кредиты ×")) + String(x).replace(".", ","); };
 // свои модели: на сервере каждая — своя модель Gemini/Gemma; если она недоступна, отвечает ближайшая ниже
+// все модели доступны без премиума; Mestario AI 4.0 (Gemini 4 Hydrogen) — бесплатно, остальные — 1 кредит за 2 секунды
 const AI_MODELS = [
-  { k: "m35", t: "Mestario AI 3.5", s: "AI 3.5", d: T("Новая и самая умная · кредиты ×1,5"), prem: true, alt: "m25", mul: 1.5 },
-  { k: "m30", t: "Mestario AI 3.0", s: "AI 3.0", d: T("Умная — для сложных задач"), prem: true, alt: "m25" },
+  { k: "m40", t: "Mestario AI 4.0", s: "AI 4.0", d: T("Новая и самая умная · бесплатно"), free: true },
+  { k: "m35", t: "Mestario AI 3.5", s: "AI 3.5", d: T("Мощная · кредиты ×1,5"), mul: 1.5 },
+  { k: "m30", t: "Mestario AI 3.0", s: "AI 3.0", d: T("Умная — для сложных задач") },
   { k: "m25", t: "Mestario AI 2.5", s: "AI 2.5", d: T("Умная и быстрая — на каждый день") },
   { k: "m20", t: "Mestario AI 2.0", s: "AI 2.0", d: T("Быстрая") },
   { k: "m15", t: "Mestario AI 1.5", s: "AI 1.5", d: T("Лёгкая") },
   { k: "m10", t: "Mestario AI 1.0", s: "AI 1.0", d: T("Самая простая") },
 ];
-// рисовалки: Photos 2 (FLUX.2) — с премиумом, Photos 1 (FLUX.1) — для всех; сервер проверяет премиум сам
+// рисовалки: Photos 2 (FLUX.2) и Photos 1 (FLUX.1) — для всех, за кредиты
 const AI_PHOTOS = [
-  { k: "photos2", t: "Mestario Photos 2", s: "Photos 2", d: T("Лучшее качество и детали"), prem: true, alt: "photos" },
+  { k: "photos2", t: "Mestario Photos 2", s: "Photos 2", d: T("Лучшее качество и детали") },
   { k: "photos", t: "Mestario Photos 1", s: "Photos 1", d: T("Быстро рисует по описанию") },
 ];
 const isPhotos = (k) => k === "photos" || k === "photos2";
 const aiPremOK = () => isPremium(state.profile) || !!state.isAdmin;
-const aiModelOf = (k) => AI_MODELS.find((m) => m.k === k) || AI_PHOTOS.find((m) => m.k === k) || AI_MODELS[1];
+const aiModelOf = (k) => AI_MODELS.find((m) => m.k === k) || AI_PHOTOS.find((m) => m.k === k) || AI_MODELS[0];
 const AI_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function paintAiCredits(n) {
   aiCredits = Math.max(0, Number(n) || 0);
@@ -16679,9 +16754,9 @@ function aipEffView() {
   $("aiPick").dataset.l = photos ? "" : String(AI.effort);
   const lvl = h("b", { class: "aip-lvl", id: "aipLvl" }, photos ? m.t : AI_EFF[AI.effort].t);
   const mdl = h("button", { class: "aip-mdl", type: "button", onclick: () => { aipView = "mod"; aipSwap(aipModView, 1); } }, photos ? T("Сменить модель") : m.t, aipSvg(AIP_NEXT));
-  const rst = h("button", { class: "aip-btn", type: "button", title: T("Сбросить"), "aria-label": T("Сбросить"), onclick: () => { AI.model = "m25"; AI.effort = 0; aiSavePick(); aiPaintEffort(); aipSwap(aipEffView, -1); } }, aipSvg(AIP_RESET));
+  const rst = h("button", { class: "aip-btn", type: "button", title: T("Сбросить"), "aria-label": T("Сбросить"), onclick: () => { AI.model = "m40"; AI.effort = 0; aiSavePick(); aiPaintEffort(); aipSwap(aipEffView, -1); } }, aipSvg(AIP_RESET));
   const head = h("div", { class: "aip-head" }, h("span", { class: "aip-btn ic", "aria-hidden": "true" }, aipSvg(photos ? AIP_PIC : AIP_SPARK)), h("div", { class: "aip-mid" }, lvl, mdl), rst);
-  if (photos) return h("div", { class: "aip-v" }, head, h("div", { class: "aip-note" }, T("Опишите картинку словами — ") + m.t + T(" нарисует её. Кредит — секунда работы.")));
+  if (photos) return h("div", { class: "aip-v" }, head, h("div", { class: "aip-note" }, T("Опишите картинку словами — ") + m.t + T(" нарисует её. 1 кредит — 2 секунды работы.")));
   const sl = h("div", { class: "aip-sl", id: "aipSl", role: "slider", tabindex: "0", "aria-label": T("Усилие"), "aria-valuemin": "0", "aria-valuemax": "4" },
     h("span", { class: "aip-fill" }), h("span", { class: "aip-dots", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"), h("i")), h("span", { class: "aip-th" }));
   aipSet(sl, AI.effort, false);
@@ -16719,7 +16794,7 @@ function aipModView() {
         if (lock) { toast(m.t + T(" доступна с Premium. Без него — ") + aiModelOf(m.alt).t + "."); return; }
         AI.model = m.k; aiSavePick(); aiPaintEffort(); aipView = "eff"; aipSwap(aipEffView, -1);
       } },
-      h("span", {}, h("b", {}, m.t, m.prem ? h("i", { class: "aip-prem" }, "Premium") : null), h("small", {}, m.d)), aipSvg(AIP_CHECK));
+      h("span", {}, h("b", {}, m.t, m.prem ? h("i", { class: "aip-prem" }, "Premium") : m.free ? h("i", { class: "aip-prem aip-free" }, T("Бесплатно")) : null), h("small", {}, m.d)), aipSvg(AIP_CHECK));
   };
   return h("div", { class: "aip-v" },
     h("div", { class: "aip-mh" }, h("button", { class: "aip-btn", type: "button", "aria-label": T("Назад"), onclick: () => { aipView = "eff"; aipSwap(aipEffView, -1); } }, aipSvg(AIP_BACK)), h("span", {}, T("Выбрать модель"))),
@@ -16756,6 +16831,9 @@ try {
   if (v != null && /^[0-4]$/.test(v)) AI.effort = Number(v);
   const mk = localStorage.getItem("mestario.aiModel");
   if (mk && (isPhotos(mk) || AI_MODELS.some((m) => m.k === mk))) AI.model = mk;
+  // появилась бесплатная Mestario AI 4.0: один раз переключаем на неё тех, у кого стояла прежняя модель по умолчанию
+  if (!localStorage.getItem("mestario.ai40") && (!mk || mk === "m25")) AI.model = "m40";
+  localStorage.setItem("mestario.ai40", "1");
 } catch (e) {}
 // вложения: до 6 картинок
 $("aiAdd").addEventListener("mousedown", (e) => e.preventDefault());
@@ -16869,7 +16947,7 @@ async function aiSend() {
   if (AI.rec) aiStopRec();
   const text = aiTa.value.trim(), atts = AI.att.slice();
   if (!text && !atts.length) return;
-  if (!state.isAdmin && aiCredits < 1) { toast(T("ИИ-кредиты закончились. 1 Mest = 1 кредит.")); openAiBuy(); return; }
+  if (!state.isAdmin && aiCredits < 1 && !(aiModelOf(AI.model).free)) { toast(T("ИИ-кредиты закончились. Бесплатно отвечает Mestario AI 4.0, а кредиты можно купить: 1 Mest = 1 кредит.")); openAiBuy(); return; }
   AI.busy = true; aiAct();
   try {
     let id = AI.id;
@@ -20010,7 +20088,19 @@ function flipList(list, paint) {
   // замеряем только строки на экране: анимировать то, чего не видно, — лишняя работа на телефоне
   const vh = innerHeight;
   for (const r of list.children) if (r.dataset.cid) { had.add(r.dataset.cid); if (ok) { const rc = r.getBoundingClientRect(); if (rc.bottom < -40 || rc.top > vh + 40) continue; before.set(r.dataset.cid, rc.top); oldEls.set(r.dataset.cid, { el: r, rc }); } }
+  // список пролистан вниз: то, что человек видит, стоит на месте, даже если чат над экраном поднялся наверх
+  // (Chrome и Android делают это сами через overflow-anchor; Safari и приложение на iPhone — нет)
+  const sc = $("sideScroll"), scrolled = !NATIVE_ANCHOR && list.id === "chatList" && sc && list.offsetParent && !searchMode && sc.scrollTop > chatStart() + 8;
+  const anchors = [];
+  if (scrolled) { const top = sc.getBoundingClientRect().top; for (const r of list.children) { if (!r.dataset.cid || r.offsetHeight === 0) continue; if (r.getBoundingClientRect().bottom > top + 1) { anchors.push([r, r.offsetTop]); if (anchors.length >= 5) break; } } }
   paint();
+  if (anchors.length) {
+    // сдвиг, который получили большинство видимых строк (сам переехавший чат сдвигом не считается)
+    const ds = new Map();
+    for (const [r, t] of anchors) if (r.parentNode === list) { const d = r.offsetTop - t; ds.set(d, (ds.get(d) || 0) + 1); }
+    let best = 0, n = 0; for (const [d, k] of ds) if (k > n || (k === n && Math.abs(d) < Math.abs(best))) { best = d; n = k; }
+    if (best) sc.scrollTop += best;
+  }
   if (ok) {
     const now = new Set([...list.children].map((r) => r.dataset.cid).filter(Boolean));
     // рассыпаются только действительно удалённые чаты — не те, что ушли из-за смены папки или поиска
@@ -20106,6 +20196,7 @@ function msgsGone(before) {
       if (!el.isConnected) return;
       const hgt = el.offsetHeight;
       el.style.overflow = "hidden";
+      el.style.flexShrink = "0";   // иначе с overflow: hidden колонка сразу сжимает строку и переписка прыгает на первом кадре
       el.animate([
         { height: hgt + "px" },
         { height: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px" },
@@ -22050,8 +22141,8 @@ try { if (goneAcc) goneBoot(); else fastBoot(); } catch (e) { console.warn("boot
 </script>
 <script>
 /* кошелёк — отдельным файлом; в приложении (встроенный интерфейс) берём его с сайта */
-(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "wallet.js?v=c674ea3199"; document.body.append(s); })();
-(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "news.js?v=ab7f6588db"; s.onload = function () { if (window.MNews && ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe(MNews.page, { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
+(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "wallet.js?v=c674ea31"; document.body.append(s); })();
+(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "news.js?v=ab7f6588"; s.onload = function () { if (window.MNews && ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe(MNews.page, { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
 </script>
 </body>
 </html>

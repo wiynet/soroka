@@ -1,6 +1,6 @@
 // Mestario: ИИ-помощник. Работает как собеседник @ai в личном чате (вызывается триггером базы на каждое
 // сообщение боту) и в старом окне «один вопрос». Кредиты списываются за время работы модели:
-// 1 ИИ-кредит за каждую начатую секунду. Админам сайта — без ограничений.
+// 1 ИИ-кредит за каждые 2 секунды работы; Mestario AI 4.0 — бесплатно. Админам сайта — без ограничений.
 // Отвечает Google Gemini (бесплатная модель Flash). Ключ хранится только в базе (private.ai_config),
 // функция получает его через ai_server_config() с правами service_role; в репозитории ключа нет.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -80,8 +80,9 @@ async function listAll(k: string) {
 }
 // Mestario AI 3.0 — самая умная (Gemini Pro), 2.5 — Gemini Flash, 2.0 — Flash-Lite, 1.5 — большая Gemma, 1.0 — лёгкая Gemma.
 // Если модель уровня недоступна (нет в ключе, лимит), берём следующую ниже — никогда не выше.
-const TIERS: string[] = ["m30", "m25", "m20", "m15", "m10"];
-const TIER_NAME: Record<string, string> = { m35: "Mestario AI 3.5", m30: "Mestario AI 3.0", m25: "Mestario AI 2.5", m20: "Mestario AI 2.0", m15: "Mestario AI 1.5", m10: "Mestario AI 1.0", photos: "Mestario Photos 1", photos2: "Mestario Photos 2" };
+// Mestario AI 4.0 — Gemini 4 Hydrogen, бесплатно для всех
+const TIERS: string[] = ["m40", "m30", "m25", "m20", "m15", "m10"];
+const TIER_NAME: Record<string, string> = { m40: "Mestario AI 4.0", m35: "Mestario AI 3.5", m30: "Mestario AI 3.0", m25: "Mestario AI 2.5", m20: "Mestario AI 2.0", m15: "Mestario AI 1.5", m10: "Mestario AI 1.0", photos: "Mestario Photos 1", photos2: "Mestario Photos 2" };
 function tierGroups(all: string[]) {
   const ver = (n: string) => Number((/(?:gemini|gemma)-(\d+(?:\.\d+)?)/.exec(n) || [])[1] || 0);
   const pick = (re: RegExp, latest?: string) => {
@@ -93,6 +94,7 @@ function tierGroups(all: string[]) {
   const flash = pick(/^gemini-[\d.]+-flash(-preview)?$/, "gemini-flash-latest");
   const fresh = flash.filter((n) => !n.endsWith("-latest")).slice(0, 3);
   return {
+    m40: ["gemini-4-hydrogen"].filter((n) => all.includes(n)),
     m30: [...pick(/^gemini-[\d.]+-pro(-preview)?$/, "gemini-pro-latest"), ...fresh],
     m25: flash.filter((n) => !fresh.includes(n)),
     m20: pick(/^gemini-[\d.]+-flash-lite(-preview)?$/, "gemini-flash-lite-latest"),
@@ -613,7 +615,7 @@ async function botReply(messageId: number) {
   if (!unlimited) {
     balance = Number(bal.data) || 0;
     if (balance < 1) {
-      await say("У вас нет ИИ-кредитов. Я списываю 1 кредит за каждую секунду работы над ответом.\nКупить кредиты можно за Mest: кнопка «+ Кредиты» вверху этого чата (1 Mest = 1 кредит).");
+      await say("У вас нет ИИ-кредитов. Я списываю 1 кредит за каждые 2 секунды работы над ответом. В окне ИИ есть бесплатная модель Mestario AI 4.0.\nКупить кредиты можно за Mest: кнопка «+ Кредиты» вверху этого чата (1 Mest = 1 кредит).");
       return "no credits";
     }
   }
@@ -690,7 +692,7 @@ async function botReply(messageId: number) {
     if (mk) { imagePrompt = mk[1].trim(); english = true; }
   }
   if (imagePrompt) {
-    const im = await makeImage(imagePrompt, english, isPrem(u));
+    const im = await makeImage(imagePrompt, english, true);   // лучшая рисовалка — для всех, без премиума
     const secs = Math.max(1, Math.ceil((Date.now() - t0) / 1000));
     if (!im.ok) {
       console.error("image failed", im.model, im.status, im.err);
@@ -702,7 +704,8 @@ async function botReply(messageId: number) {
     let itail: string;
     if (unlimited) itail = `⏱ ${secs} с · без ограничений (админ)`;
     else {
-      const c = (await sb.rpc("ai_charge", { p_user: m.sender_id, p_cost: secs })).data || { charged: secs, left: balance - secs };
+      const cost = Math.max(1, Math.ceil(secs / 2));   // 1 кредит — 2 секунды
+      const c = (await sb.rpc("ai_charge", { p_user: m.sender_id, p_cost: cost })).data || { charged: cost, left: balance - cost };
       itail = `⏱ ${secs} с · −${c.charged} ${plural(c.charged)} · осталось ${c.left}`;
     }
     const bytes: Uint8Array = im.bytes;
@@ -726,7 +729,8 @@ async function botReply(messageId: number) {
   let tail: string;
   if (unlimited) tail = `⏱ ${secs} с · без ограничений (админ)`;
   else {
-    const c = (await sb.rpc("ai_charge", { p_user: m.sender_id, p_cost: secs })).data || { charged: secs, left: balance - secs };
+    const cost = Math.max(1, Math.ceil(secs / 2));   // 1 кредит — 2 секунды
+    const c = (await sb.rpc("ai_charge", { p_user: m.sender_id, p_cost: cost })).data || { charged: cost, left: balance - cost };
     tail = `⏱ ${secs} с · −${c.charged} ${plural(c.charged)} · осталось ${c.left}`;
   }
   const { msgs, files } = buildReply(r.text);
@@ -926,11 +930,11 @@ function effortCfg(model: string, effort: string, extra: Record<string, unknown>
   if (model.startsWith("gemma") || noThink.has(model)) return extra;
   const i = Math.max(0, EFFORTS.indexOf(effort));
   if (/gemini-2\.5/.test(model)) {
-    const b = [0, 512, 2048, 8192, 24576][i];
+    const b = [0, 256, 1024, 4096, 8192][i];   // экономно: глубокое раздумье только на «Очень высоком» и Ultra
     return { ...extra, thinkingConfig: { thinkingBudget: /pro/.test(model) ? Math.max(128, b) : b } };
   }
   if (/gemini-[3-9]|-latest$/.test(model)) {
-    const lv = /pro/.test(model) ? ["low", "low", "high", "high", "high"][i] : ["minimal", "low", "medium", "high", "high"][i];
+    const lv = /pro/.test(model) ? ["low", "low", "low", "high", "high"][i] : ["minimal", "low", "low", "medium", "high"][i];
     return { ...extra, thinkingConfig: { thinkingLevel: lv } };
   }
   return extra;
@@ -950,7 +954,8 @@ async function streamContents(k: string, model: string, contents: Content[], eff
   let tm = setTimeout(() => c.abort(), first);
   let got = "";
   try {
-    const base = { maxOutputTokens: effort === "ultra" || effort === "xhigh" ? 16384 : 8192, temperature: 0.7 };
+    // длина ответа ограничена разумно: обычный ответ — до ~4 тыс. токенов, на «Очень высоком» и Ultra — до 8 тыс.
+    const base = { maxOutputTokens: effort === "ultra" || effort === "xhigh" ? 8192 : effort === "high" ? 6144 : 4096, temperature: 0.7 };
     let r = await send(effortCfg(model, effort, base), c.signal);
     if (!r.ok) {
       const err = await r.text().catch(() => "");
@@ -1048,18 +1053,15 @@ async function aiChat(req: Request, input: any) {
     sb.rpc("ai_balance", { p_user: uid })]);
   if (!p || p.banned_at || p.deleted_at) return reply({ error: "not allowed" }, 403);
   if (!chat || chat.user_id !== uid) return reply({ error: "not found" }, 404);
-  // Photos 2 — только с премиумом (проверяем здесь, а не в приложении); без него рисует Photos 1
-  const prem = isPrem(p);
-  if (tier === "photos2" && !prem) tier = "photos";
-  // Mestario AI 3.0 — тоже только с премиумом; без него отвечает 2.5
-  if ((tier === "m30" || tier === "m35") && !prem) { tier = "m25"; listP = tierModels(k, "m25").catch(() => [] as { model: string; tier: string }[]); }
+  // все модели доступны без премиума (за кредиты); Mestario AI 4.0 — бесплатно
+  const freeTier = tier === "m40";
   const text = String(input.text ?? "").trim().slice(0, 8000);
   const imgs: string[] = (Array.isArray(input.images) ? input.images : []).map(String)
     .filter((x: string) => x.startsWith(uid + "/") && !x.includes("..") && x.length < 200).slice(0, 6);
   if (!text && !imgs.length) return reply({ error: "empty" }, 400);
   const unlimited = !!p.is_admin;
   const balance = unlimited ? 0 : Number(bal.data) || 0;
-  if (!unlimited && balance < 1) return reply({ error: "credits" }, 402);
+  if (!unlimited && balance < 1 && !freeTier) return reply({ error: "credits" }, 402);
 
   const title = chat.title === "Новый чат" ? (text ? text.replace(/\s+/g, " ").slice(0, 48) : "Картинка") : chat.title;
   const [{ data: um, error: uerr }] = await Promise.all([
@@ -1074,11 +1076,12 @@ async function aiChat(req: Request, input: any) {
       const t0 = Date.now();
       const fail = async (code: string) => { await sb.from("ai_msgs").delete().eq("id", um.id); out({ error: code }); ctl.close(); };
       try {
-        // история: последние 24 сообщения; картинки — из трёх последних сообщений с картинками (не больше 8)
-        const { data: hist } = await sb.from("ai_msgs").select("id,role,body,images").eq("chat_id", chat.id).lte("id", um.id).order("id", { ascending: false }).limit(24);
+        // история: последние 12 сообщений (старые ответы укорочены); картинки — из двух последних сообщений с картинками (не больше 4).
+        // Так модель не перечитывает всю переписку на каждый вопрос и токенов уходит заметно меньше
+        const { data: hist } = await sb.from("ai_msgs").select("id,role,body,images").eq("chat_id", chat.id).lte("id", um.id).order("id", { ascending: false }).limit(12);
         const rows = (hist || []).reverse();
-        const withImg = rows.filter((r: any) => r.role === "user" && (r.images || []).length).slice(-3).map((r: any) => r.id);
-        let left = 8;
+        const withImg = rows.filter((r: any) => r.role === "user" && (r.images || []).length).slice(-2).map((r: any) => r.id);
+        let left = 4;
         const contents: Content[] = [];
         for (const r of rows) {
           const parts: Part[] = [];
@@ -1091,7 +1094,8 @@ async function aiChat(req: Request, input: any) {
               left--;
             }
           }
-          const body = String(r.body || "").trim();
+          let body = String(r.body || "").trim();
+          if (r.id !== um.id && body.length > 1500) body = body.slice(0, 1500) + "…";   // давние сообщения — только начало
           if (body) parts.push({ text: body });
           else if (r.role === "user" && parts.length) parts.push({ text: "(картинка без подписи — опиши её)" });
           if (!parts.length) continue;
@@ -1158,8 +1162,9 @@ async function aiChat(req: Request, input: any) {
         }
         const images: string[] = [];
         if (imagePrompt) {
-          // выбрали Photos 1 — рисует FLUX.1; иначе (Photos 2 или картинка из обычного чата) — FLUX.2 для премиума
-          const v2 = prem && tier !== "photos";
+          // выбрали Photos 1 — рисует FLUX.1; иначе (Photos 2 или картинка из обычного чата) — FLUX.2, для всех
+          if (!unlimited && balance < 1) return await fail("credits");   // картинки — за кредиты, даже из бесплатной 4.0
+          const v2 = tier !== "photos";
           used = v2 ? "photos2" : "photos";
           out({ drawing: true });
           const im = await makeImage(imagePrompt, english, v2);
@@ -1176,10 +1181,12 @@ async function aiChat(req: Request, input: any) {
         // дольше думает — дороже: Лёгкое и Среднее ×1, Высокое ×1.5, Очень высокое ×2, Ultra ×3 (картинки — по секундам)
         // Mestario AI 3.5 (DeepSeek) — ещё ×1.5
         const mul = imagePrompt ? 1 : [1, 1, 1.5, 2, 3][Math.max(0, EFFORTS.indexOf(effort))] * (used === "m35" ? 1.5 : 1);
-        const cost = Math.max(1, Math.ceil(secs * mul));
+        // 1 кредит — 2 секунды работы; Mestario AI 4.0 (текст) — бесплатно
+        const free = freeTier && !imagePrompt;
+        const cost = free ? 0 : Math.max(1, Math.ceil(secs * mul / 2));
         let charged: number | null = null, credits: number | null = null;
         const [cq, { data: mm }] = await Promise.all([
-          unlimited ? Promise.resolve(null) : sb.rpc("ai_charge", { p_user: uid, p_cost: cost }),
+          unlimited || free ? Promise.resolve(null) : sb.rpc("ai_charge", { p_user: uid, p_cost: cost }),
           sb.from("ai_msgs").insert({ chat_id: chat.id, role: "model", body: answer.slice(0, 40000), images, secs, model: TIER_NAME[used] || null }).select("id,role,body,images,secs,model,created_at").single(),
           sb.from("ai_chats").update({ updated_at: new Date().toISOString() }).eq("id", chat.id)]);
         if (!unlimited) {
