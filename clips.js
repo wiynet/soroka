@@ -237,6 +237,21 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
 .cl-snd-art.img > img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; }
 .cl-am { font-size: 14px; font-weight: 600; color: #fa2d48; text-decoration: none; }
 .cl-sart { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+.avatar.cl-sart { width: 40px; height: 40px; font-size: 14px; }
+.cl-sart-n { display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, var(--accent, #19c3b5), #2fb8ff 55%, #7a5cff); }
+.cl-sart-n svg { width: 20px; height: 20px; }
+.ctx button.cl-ctx-snd { gap: 10px; }
+.cl-ctx-art { flex: none; width: 30px; height: 30px; border-radius: 7px; object-fit: cover; }
+.avatar.cl-ctx-art { width: 30px; height: 30px; font-size: 11px; }
+.ctx button.cl-ctx-snd svg { width: 16px; height: 16px; color: #fff; }
+.cl-ctx-snd > span:last-child { display: grid; min-width: 0; line-height: 1.25; }
+.cl-ctx-snd small { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+.cl-music .cl-mart { flex: none; width: 18px; height: 18px; border-radius: 5px; object-fit: cover; }
+.cl-music .avatar.cl-mart { width: 18px; height: 18px; font-size: 8px; }
+.cl-snd-art > .cl-snd-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 18px; font-size: 36px; }
+.cl-snd-art.edit { cursor: pointer; }
+.cl-snd-art .cl-snd-cam { position: absolute; left: -6px; bottom: -6px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--panel, #fff); color: var(--ink); border: 0; box-shadow: 0 4px 12px rgba(0,0,0,.25); cursor: pointer; }
+.cl-snd-art .cl-snd-cam svg { width: 17px; height: 17px; }
 .cl-snd-art .cl-sp { position: absolute; right: -8px; bottom: -8px; }
 .cl-snd-info { display: grid; gap: 8px; min-width: 0; justify-items: start; }
 .cl-snd-t { display: flex; gap: 6px; align-items: center; min-width: 0; flex-wrap: wrap; }
@@ -512,7 +527,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
         h("button", { class: "cl-name", type: "button", onclick: (e) => { e.stopPropagation(); openAuthor(a); } }, "@" + (a.username || ""), tickFor(a), h("span", { class: "cl-when" }, "· " + ago(c.created_at))),
         tags.length ? h("div", { class: "cl-tags" }, ...tags) : null,
         cap,
-        h("button", { class: "cl-music", type: "button", onclick: (e) => { e.stopPropagation(); if (c.sound) openSound(c.sound.id); } }, sv("note"), h("span", {}, musicText(c)))));
+        h("button", { class: "cl-music", type: "button", onclick: (e) => { e.stopPropagation(); if (c.sound) openSound(c.sound.id); } }, c.sound && (c.sound.cover || c.sound.artwork) ? sndArt(c.sound, "cl-mart") : sv("note"), h("span", {}, musicText(c)))));
       if (!isPhotos(c)) {
         const prog = h("div", { class: "cl-prog" }, h("i"));
         seekable(prog);
@@ -894,6 +909,8 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
   }
   function moreMenu(c, btn, P) {
     const r = btn.getBoundingClientRect(), mine = c.user_id === me(), items = [];
+    if (c.sound && c.sound.id) items.push(h("button", { type: "button", role: "menuitem", class: "cl-ctx-snd", onclick: () => { closeCtx(); openSound(c.sound.id); } },
+      sndArt(c.sound, "cl-ctx-art"), h("span", {}, h("b", {}, T("Звук")), h("small", {}, musicText(c)))));
     if (!mine) items.push(ctxItem("eyeoff", T("Не интересно"), async () => {
       try { await rpc("clip_view", { p_clip: c.id, p_secs: 0, p_done: false, p_skip: false, p_nope: true }); } catch (e) {}
       toast(T("Понятно — будем показывать меньше клипов этого автора"));
@@ -1334,10 +1351,47 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     const grid = h("div", { class: "cl-grid" });
     const apple = s.kind === "apple";
     const by = apple ? (s.artist || "") + " · Apple Music" : s.user ? "@" + s.user.username : "";
+    const canCover = s.mine && !apple;
+    const art = h("div", { class: "cl-snd-art img" + (canCover ? " edit" : "") });
+    function paintArt() {
+      const pic = s.cover || s.artwork || s.user ? sndArt(s, "cl-snd-pic", true) : sv("note");
+      if (pic.tagName === "SPAN" && pic.classList.contains("cl-sart-n")) { art.classList.remove("img"); rc(art, sv("note")); } else { art.classList.add("img"); rc(art, pic); }
+      if (canCover) art.append(h("button", { class: "cl-snd-cam", type: "button", "aria-label": T("Аватарка звука"), onclick: (e) => { e.stopPropagation(); coverMenu(e.currentTarget); } }, icon("image")));
+      if (s.ok) art.append(prevBtn(s));
+    }
+    async function setCover(path) {
+      const ns = await rpc("sound_set_cover", { p_id: s.id, p_path: path });
+      if (ns && ns.old_cover) sb.storage.from("clip_covers").remove([ns.old_cover]).then(() => {}, () => {});
+      s.cover = ns ? ns.cover : path; paintArt(); coverEverywhere(s);
+    }
+    function coverMenu(b) {
+      const r = b.getBoundingClientRect(), its = [ctxItem("image", s.cover ? T("Сменить аватарку звука") : T("Поставить аватарку звука"), () => sndCoverIn.click())];
+      if (s.cover) its.push(ctxItem("trash", T("Убрать аватарку"), async () => { try { await setCover(null); toast(T("Аватарка звука убрана")); } catch (e) { toast(errText(e)); } }, true));
+      placeCtx(h("div", { class: "ctx", role: "menu", "aria-label": T("Аватарка звука") }, ...its), r.left, r.bottom + 6);
+    }
+    if (canCover) art.addEventListener("click", (e) => { if (e.target.closest(".cl-sp")) return; coverMenu(art.querySelector(".cl-snd-cam") || art); });
+    sndCoverIn.onchange = async () => {
+      const f = sndCoverIn.files && sndCoverIn.files[0]; sndCoverIn.value = "";
+      if (!f || !canCover) return;
+      let path = null;
+      try {
+        toast(T("Загружаем аватарку…"));
+        const blob = await squareImg(f);
+        path = me() + "/snd-" + randomId() + (blob.type === "image/webp" ? ".webp" : ".jpg");
+        const up = await sb.storage.from("clip_covers").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
+        if (up.error) throw up.error;
+        await setCover(path);
+        toast(T("Аватарка звука обновлена"));
+      } catch (e) {
+        if (path) sb.storage.from("clip_covers").remove([path]).then(() => {}, () => {});
+        toast(/bad image/.test(String(e && e.message)) ? T("Не получилось открыть картинку") : errText(e));
+      }
+    };
+    paintArt();
     rc(sndDlg, h("div", { class: "dlg" },
       h("div", { class: "cl-sr-head" }, h("button", { class: "icon-btn", type: "button", "aria-label": T("Назад"), onclick: () => sndDlg.close() }, icon("back")), h("b", { style: "flex:1" }, T("Звук"))),
       h("div", { class: "cl-snd-head" },
-        h("div", { class: "cl-snd-art" + (apple && s.artwork ? " img" : "") }, apple && s.artwork ? h("img", { src: artBig(s.artwork), alt: "", referrerpolicy: "no-referrer" }) : sv("note"), s.ok ? prevBtn(s) : null),
+        art,
         h("div", { class: "cl-snd-info" }, titleBox,
           h("div", { class: "hint" }, by + (by ? " · " : "") + cnum(s.clips) + " " + plural(Number(s.clips) || 0, T("клип"), T("клипа"), T("клипов"))),
           apple && s.track_url ? h("a", { class: "cl-am", href: s.track_url, target: "_blank", rel: "noopener" }, T("Слушать в Apple Music") + " ↗") : null,
@@ -1355,6 +1409,32 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     for (const p of players) for (const c of p.items) if (c.sound && c.sound.id === sid) { c.sound.title = title; emit(c); }
     for (const s of document.querySelectorAll(".cl-slide")) if (s._c && s._c.sound && s._c.sound.id === sid) { const m = s.querySelector(".cl-music span"); if (m) m.textContent = musicText(s._c); }
   }
+  // аватарка звука: картинка автора звука → обложка Apple Music → аватарка автора → нота
+  function sndArt(snd, cls, big) {
+    cls = cls || "cl-sart";
+    if (snd && snd.cover) return h("img", { class: cls, src: COVERS + snd.cover, alt: "", loading: "lazy" });
+    if (snd && snd.artwork) return h("img", { class: cls, src: big ? artBig(snd.artwork) : snd.artwork, alt: "", referrerpolicy: "no-referrer", loading: "lazy" });
+    if (snd && snd.user && !snd.local && typeof avatar === "function") { const a = avatar(snd.user.display_name || snd.user.username, snd.user.id, false, snd.user.avatar_path); if (cls) a.classList.add(cls); return a; }
+    return h("span", { class: cls + " cl-sart-n" }, sv("note"));
+  }
+  // квадратная картинка для аватарки звука (по центру, 400×400)
+  async function squareImg(file) {
+    const img = new Image(); const url = URL.createObjectURL(file); img.src = url;
+    try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error("bad image"); }
+    const side = Math.min(img.naturalWidth, img.naturalHeight), n = Math.min(400, side);
+    const cv = document.createElement("canvas"); cv.width = cv.height = n;
+    cv.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, n, n);
+    URL.revokeObjectURL(url);
+    return toBlobSmall(cv, 480 * 1024);
+  }
+  function coverEverywhere(snd) {
+    for (const p of players) for (const c of p.items) if (c.sound && c.sound.id === snd.id) c.sound.cover = snd.cover;
+    for (const sl of document.querySelectorAll(".cl-slide")) if (sl._c && sl._c.sound && sl._c.sound.id === snd.id) {
+      const m = sl.querySelector(".cl-music"); if (m && m.firstChild) m.firstChild.replaceWith(snd.cover || snd.artwork ? sndArt(sl._c.sound, "cl-mart") : sv("note"));
+    }
+  }
+  const sndCoverIn = h("input", { type: "file", accept: "image/*", hidden: true, id: "clSndCoverIn" });
+  document.body.append(sndCoverIn);
   function musicText(c) {
     const a = c.author || {}, snd = c.sound;
     if (!snd) return T("Оригинальный звук · ") + (a.display_name || a.username || "");
@@ -1381,12 +1461,11 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     function mark(e) { for (const b of seg.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); }
     const choose = (snd) => { stopPrev(); pickDlg.close(); cb(snd); };
     function row(snd) {
-      if (snd.kind === "apple") return h("div", { class: "cl-srow" }, prevBtn(snd),
-        snd.artwork ? h("img", { class: "cl-sart", src: snd.artwork, alt: "", referrerpolicy: "no-referrer" }) : null,
+      if (snd.kind === "apple") return h("div", { class: "cl-srow" }, prevBtn(snd), sndArt(snd),
         h("div", { class: "cl-srow-t" }, h("b", {}, snd.title), h("span", {}, (snd.artist || "") + (snd.uses ? " · " + cnum(snd.uses) + " " + plural(Number(snd.uses) || 0, T("клип"), T("клипа"), T("клипов")) : " · Apple Music"))),
         h("button", { class: "btn ghost", type: "button", onclick: () => choose(snd) }, T("Выбрать")));
       const by = snd.user ? "@" + snd.user.username : "";
-      return h("div", { class: "cl-srow" }, prevBtn(snd),
+      return h("div", { class: "cl-srow" }, prevBtn(snd), sndArt(snd),
         h("div", { class: "cl-srow-t" }, h("b", {}, snd.title), h("span", {}, by + (by ? " · " : "") + cnum(snd.uses) + " " + plural(Number(snd.uses) || 0, T("клип"), T("клипа"), T("клипов")))),
         h("button", { class: "btn ghost", type: "button", onclick: () => choose(snd) }, T("Выбрать")));
     }
@@ -1583,7 +1662,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       const label = snd ? snd.title : o.kind === "video" ? (sTitle.value.trim() || T("Оригинальный звук")) : T("Без звука");
       const sub = snd ? (snd.kind === "apple" ? (snd.artist || "") + " · Apple Music" : snd.local ? T("Ваша музыка — загрузится вместе с клипом") : snd.user ? "@" + snd.user.username : "") : o.kind === "video" ? T("Звук из вашего видео") : T("Добавьте музыку — фото будут листаться под неё");
       rc(sRow, 
-        h("span", { class: "cl-cp-sndic" }, sv("note")),
+        snd && !snd.local ? sndArt(snd) : h("span", { class: "cl-cp-sndic" }, sv("note")),
         h("div", { class: "cl-srow-t" }, h("b", {}, label), h("span", {}, sub)),
         snd ? prevBtn(snd) : null,
         h("button", { class: "btn ghost", type: "button", onclick: () => pickSound((x) => { snd = x; paintSnd(); }) }, snd ? T("Сменить") : T("Выбрать звук")),

@@ -28,9 +28,9 @@ declare me uuid := (select auth.uid()); s public.clip_sounds;
 begin
   if me is null or private.is_banned() then raise exception 'not allowed'; end if;
   if p_track is null or p_track <= 0 then raise exception 'bad track'; end if;
-  if coalesce(p_preview, '') !~ '^https://[a-z0-9.-]+\.(apple|mzstatic)\.com/[^\s"<>]{1,600}$' then raise exception 'bad preview'; end if;
-  if p_artwork is not null and p_artwork !~ '^https://[a-z0-9.-]+\.(apple|mzstatic)\.com/[^\s"<>]{1,600}$' then p_artwork := null; end if;
-  if p_url is not null and p_url !~ '^https://(music|itunes)\.apple\.com/[^\s"<>]{1,600}$' then p_url := null; end if;
+  if char_length(coalesce(p_preview, '')) > 700 or coalesce(p_preview, '') !~ '^https://[a-z0-9.-]+\.(apple|mzstatic)\.com/[^\s"<>]+$' then raise exception 'bad preview'; end if;
+  if char_length(p_artwork) > 700 or p_artwork !~ '^https://[a-z0-9.-]+\.(apple|mzstatic)\.com/[^\s"<>]+$' then p_artwork := null; end if;
+  if char_length(p_url) > 700 or p_url !~ '^https://(music|itunes)\.apple\.com/[^\s"<>]+$' then p_url := null; end if;
   select * into s from public.clip_sounds where kind = 'apple' and apple_id = p_track;
   if found then
     update public.clip_sounds set path = p_preview, artwork = coalesce(p_artwork, artwork), track_url = coalesce(p_url, track_url), deleted_at = null
