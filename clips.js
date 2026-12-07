@@ -263,6 +263,8 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
 .cl-cp-tools .btn { display: inline-flex; align-items: center; gap: 4px; }
 .cl-cp-tools .btn svg { width: 16px; height: 16px; }
 .cl-cp-tools .flip svg { transform: scaleX(-1); }
+.cl-cp-ed { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.cl-cp-ed svg { width: 16px; height: 16px; }
 /* карточка фоновой загрузки */
 .cl-up { position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); translate: -50% 0; z-index: 90; width: min(420px, calc(100vw - 20px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 14px 40px rgb(0 0 0 / .35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: cl-drop .35s var(--ease, ease); }
 .cl-up[hidden] { display: none; }
@@ -1491,7 +1493,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     if (!m) { toast(T("Не получилось открыть видео — попробуйте MP4")); return; }
     if (out.size > 50 * 1024 * 1024) { toast(T("Видео больше 50 МБ — обрежьте его или выберите короче")); return; }
     const ps = presetSound; presetSound = null;
-    composeDlg({ kind: "video", file: out, m, sound: ps });
+    composeDlg({ kind: "video", file: out, src: file, heavy, m, sound: ps });
   }
   function startPhotos(files) {
     const imgs = files.filter((f) => /^image\//.test(f.type || "") || /\.(jpe?g|png|webp|heic|gif)$/i.test(f.name || ""));
@@ -1509,8 +1511,8 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     const mk = (f) => { const u = URL.createObjectURL(f); urls_.push(u); return u; };
     cdlg._cleanup = () => { for (const u of urls_) URL.revokeObjectURL(u); };
     // ----- превью -----
-    let vid = null, covR = null, prev, phBox = null;
-    const ph = o.kind === "photos" ? { list: o.photos.map((f) => ({ file: f, url: mk(f) })), sel: 0 } : null;
+    let vid = null, covR = null, prev, phBox = null, editBtn = null;
+    const ph = o.kind === "photos" ? { list: o.photos.map((f) => ({ file: f, src: f, url: mk(f) })), sel: 0 } : null;
     if (edit) prev = h("div", { class: "cl-cp-prev" }, edit.cover ? h("img", { src: coverUrl(edit.cover), alt: "" }) : null);
     else if (o.kind === "video") {
       vid = h("video", { src: mk(o.file), muted: true, loop: true, playsinline: true, autoplay: true });
@@ -1520,6 +1522,16 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       covR = h("input", { type: "range", min: "0", max: String(Math.max(0.1, m.dur || 0.1)), step: "0.05", value: String(Math.min(0.5, (m.dur || 1) / 3)) });
       covR.addEventListener("input", () => { vid.pause(); vid.currentTime = Number(covR.value); });
       covR.addEventListener("change", () => setTimeout(() => vid.play().catch(() => {}), 900));
+      // ещё раз в редактор: открываем исходное видео со всеми прошлыми правками (фильтр, текст, обрезка)
+      editBtn = h("button", { class: "btn ghost cl-cp-ed", type: "button", onclick: async () => {
+        vid.pause();
+        const out = await openMediaEditor(o.src || o.file, { maxDur: MAX_SECS, audio: true, force: !!o.heavy, bitrate: 2200000, title: T("Изменить видео"), save: T("Готово"), restore: o.file._meState });
+        if (out && out !== o.file) {
+          const m2 = await meta(out);
+          if (m2) { o.file = out; o.m = m2; vid.src = mk(out); covR.max = String(Math.max(0.1, m2.dur || 0.1)); covR.value = String(Math.min(Number(covR.value), m2.dur || 0)); }
+        }
+        vid.play().catch(() => {});
+      } }, icon("pen"), " " + T("Изменить видео"));
     } else {
       const big = h("img", { alt: "" });
       prev = h("div", { class: "cl-cp-prev" }, big);
@@ -1528,7 +1540,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       const moreIn = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
       moreIn.addEventListener("change", () => {
         const fs = [...(moreIn.files || [])]; moreIn.value = "";
-        for (const f of fs) { if (ph.list.length >= 20) { toast(T("Можно до 20 фото")); break; } ph.list.push({ file: f, url: mk(f) }); }
+        for (const f of fs) { if (ph.list.length >= 20) { toast(T("Можно до 20 фото")); break; } ph.list.push({ file: f, src: f, url: mk(f) }); }
         ph.sel = ph.list.length - 1; paintPh();
       });
       const tools = h("div", { class: "cl-cp-tools" });
@@ -1540,9 +1552,9 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
         rc(tools, 
           h("button", { class: "btn ghost", type: "button", onclick: async () => {
             const it = ph.list[ph.sel]; if (!it) return;
-            const out = await openMediaEditor(it.file, { audio: false, title: T("Фото") + " " + (ph.sel + 1), save: T("Готово") });
+            const out = await openMediaEditor(it.src, { audio: false, title: T("Фото") + " " + (ph.sel + 1), save: T("Готово"), restore: it.file._meState });
             if (out && out !== it.file) { it.file = out; it.url = mk(out); paintPh(); }
-          } }, icon("pen"), " " + T("Изменить")),
+          } }, icon("pen"), " " + T("Текст, фильтры")),
           h("button", { class: "icon-btn", type: "button", "aria-label": T("Левее"), disabled: ph.sel <= 0 ? true : null, onclick: () => { const k = ph.sel; [ph.list[k - 1], ph.list[k]] = [ph.list[k], ph.list[k - 1]]; ph.sel = k - 1; paintPh(); } }, icon("back")),
           h("button", { class: "icon-btn flip", type: "button", "aria-label": T("Правее"), disabled: ph.sel >= ph.list.length - 1 ? true : null, onclick: () => { const k = ph.sel; [ph.list[k + 1], ph.list[k]] = [ph.list[k], ph.list[k + 1]]; ph.sel = k + 1; paintPh(); } }, icon("back")),
           h("button", { class: "icon-btn", type: "button", "aria-label": T("Убрать фото"), onclick: () => {
@@ -1613,6 +1625,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
         h("h2", {}, edit ? T("Изменить клип") : o.kind === "photos" ? T("Фото-клип") : T("Новый клип")), h("span", { style: "width:40px" })),
       h("div", { class: "cl-cp-body" },
         h("div", { style: "display:grid;gap:10px;align-content:start" }, phBox || prev,
+          editBtn,
           covR ? h("label", { class: "cl-cp-cover" }, h("span", { class: "set-label", style: "margin:0" }, T("Обложка — выберите кадр")), covR) : null),
         h("div", { class: "cl-cp-form" },
           h("label", { class: "field" }, h("span", {}, T("Описание")), cap),

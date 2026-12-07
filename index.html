@@ -2557,6 +2557,15 @@ html.kb .sv-foot { padding-bottom: 10px; }
 .me-tabs button { flex: 1; max-width: 160px; border: 0; border-radius: 12px; padding: 10px 6px; background: rgb(255 255 255 / .08); color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
 .me-tabs button.on { background: #fff; color: #0b0f12; font-weight: 600; }
 .me-tabs button[hidden] { display: none; }
+.me-tabs { overflow-x: auto; scrollbar-width: none; }
+.me-tabs button { min-width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; font-size: 12.5px; padding: 8px 6px; }
+.me-tabs button .ii svg { width: 20px; height: 20px; }
+.me-flts { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.me-flt { flex: none; display: grid; gap: 4px; justify-items: center; border: 0; padding: 0; background: none; color: #fff; font: inherit; font-size: 12px; cursor: pointer; opacity: .8; }
+.me-flt canvas { width: 58px; height: 58px; border-radius: 12px; border: 2px solid transparent; display: block; background: #222; }
+.me-flt.on { opacity: 1; font-weight: 700; }
+.me-flt.on canvas { border-color: #4fc3f7; }
+.me-txt { flex: 1; min-width: 0; border: 1px solid rgb(255 255 255 / .25); border-radius: 12px; padding: 8px 12px; background: rgb(255 255 255 / .08); color: #fff; font: inherit; font-size: 15px; resize: none; }
 .attach-chip span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- dialogs ---------- */
@@ -3654,7 +3663,7 @@ if (location.protocol === "http:" && location.hostname !== "localhost" && locati
    строка, которой в словаре нет, показывается по-русски. */
 window.SOROKA_EN = window.SOROKA_EN || {};
 /* английский словарь (около 110 КБ) нужен только при английском интерфейсе: русским он не скачивается */
-if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=91d86091"><\/script>');
+if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=ac347cce"><\/script>');
 window.T = function (text) {
   if (window.SOROKA_LANG !== "en") return text;
   var v = window.SOROKA_EN[text];
@@ -5318,7 +5327,7 @@ void main() {
     <div class="me-top"><button class="link" type="button" id="meCancel">Отмена</button><b id="meTitle">Изменить</b><button class="btn" type="button" id="meSave">Готово</button></div>
     <div class="me-stage"><canvas id="meCanvas" width="2" height="2"></canvas><div class="me-busy" id="meBusy" hidden></div></div>
     <div class="me-panel" id="mePanel"></div>
-    <div class="me-tabs" id="meTabs"><button type="button" data-tool="crop"><span class="ii" data-i="crop" aria-hidden="true"></span>Кадр</button><button type="button" data-tool="draw"><span class="ii" data-i="brush" aria-hidden="true"></span>Рисунок</button><button type="button" data-tool="time" id="meTimeTab"><span class="ii" data-i="timer" aria-hidden="true"></span>Время</button></div>
+    <div class="me-tabs" id="meTabs"><button type="button" data-tool="crop"><span class="ii" data-i="crop" aria-hidden="true"></span>Кадр</button><button type="button" data-tool="draw"><span class="ii" data-i="brush" aria-hidden="true"></span>Рисунок</button><button type="button" data-tool="filter" id="meFilterTab"><span class="ii" data-i="palette" aria-hidden="true"></span>Фильтры</button><button type="button" data-tool="text" id="meTextTab"><span class="ii" data-i="txt" aria-hidden="true"></span>Текст</button><button type="button" data-tool="time" id="meTimeTab"><span class="ii" data-i="timer" aria-hidden="true"></span>Время</button></div>
   </div>
 </dialog>
 <dialog id="dlgLoginCode">
@@ -6390,6 +6399,7 @@ function h(tag, attrs, ...kids) {
 const ICONS = {
   videocam: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.4 21 7.2v9.6l-5.5-3.2"/></g>',
   videooff: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.4 21 7.2v9.6l-5.5-3.2"/><path d="M3 3l18 18"/></g>',
+  txt: '<path d="M5 6.5V5h14v1.5M12 5v14M9 19h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   palette: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.3"/><circle cx="17.5" cy="10.5" r="1.3"/><circle cx="8.5" cy="7.5" r="1.3"/><circle cx="6.5" cy="12.5" r="1.3"/><path d="M12 2a10 10 0 1 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a6 6 0 0 0 6-6c0-4.9-4.5-8.6-10-8.6z"/></g>',
   dice: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="16" cy="16" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="16" r="1.3" fill="currentColor"/></g>',
   image: '<g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></g>',
@@ -19730,6 +19740,14 @@ $("vcMute").addEventListener("click", async () => {
 /* ---------- редактор фото и видео: обрезка кадра, поворот, рисование, обрезка видео по времени ---------- */
 const ME_ASPECTS = [["orig", "Оригинал"], [1, "1:1"], [4 / 3, "4:3"], [16 / 9, "16:9"], [9 / 16, "9:16"]];
 const ME_COLORS = ["#ffffff", "#111111", "#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#0a84ff", "#af52de"];
+// фильтры (CSS-фильтры холста) и текст поверх фото и видео — запекаются в файл при сохранении
+const ME_FILTERS = [["none", "Оригинал", ""], ["vivid", "Ярче", "brightness(1.1) saturate(1.35) contrast(1.05)"], ["warm", "Тёплый", "sepia(.28) saturate(1.3) hue-rotate(-10deg)"],
+  ["cool", "Холодный", "saturate(1.1) hue-rotate(14deg) brightness(1.04)"], ["bw", "Ч/Б", "grayscale(1) contrast(1.12)"], ["vintage", "Винтаж", "sepia(.55) contrast(.92) brightness(1.06) saturate(.9)"],
+  ["drama", "Контраст", "contrast(1.4) saturate(1.2) brightness(.96)"], ["noir", "Нуар", "grayscale(1) contrast(1.55) brightness(.88)"], ["fade", "Пастель", "contrast(.82) brightness(1.12) saturate(.8)"],
+  ["neon", "Неон", "saturate(2.1) hue-rotate(-18deg) contrast(1.15)"]];
+const ME_FILTER = Object.fromEntries(ME_FILTERS.map((f) => [f[0], f[2]]));
+const ME_FILTER_OK = (() => { try { const c = document.createElement("canvas").getContext("2d"); c.filter = "blur(1px)"; return c.filter === "blur(1px)"; } catch (e) { return false; } })();
+const ME_TEXT_STYLES = [["plain", "Обычный"], ["box", "С фоном"], ["outline", "Обводка"]];
 let me_ = null;
 function meIsVideo(f) { return /^video\//.test(f.type || "") || /\.(mp4|webm|mov|m4v)$/i.test(f.name || ""); }
 function meCanEdit(f) { return meIsVideo(f) || (/^image\//.test(f.type || "") && !/gif|svg/.test(f.type || "")); }
@@ -19749,14 +19767,54 @@ function meClamp() {
   s.cx = Math.min(Math.max(s.cx, hx), d.rw - hx); s.cy = Math.min(Math.max(s.cy, hy), d.rh - hy);
   if (!isFinite(s.cx)) s.cx = d.rw / 2; if (!isFinite(s.cy)) s.cy = d.rh / 2;
 }
-function meDraw(ctx, d) {
+function meMedia(ctx, d, flt, alpha) {
   const s = me_;
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, d.W, d.H);
   ctx.save();
+  if (flt) { ctx.filter = flt; ctx.globalAlpha = alpha; }
   ctx.translate(d.W / 2, d.H / 2); ctx.scale(d.sc, d.sc); ctx.translate(-s.cx, -s.cy);
   ctx.translate(d.rw / 2, d.rh / 2); ctx.rotate(s.rot * Math.PI / 2);
   try { ctx.drawImage(s.media, -s.mw / 2, -s.mh / 2, s.mw, s.mh); } catch (e) {}
   ctx.restore();
+}
+// текст: по центру в точке (x, y) — доли кадра; size — доля ширины кадра
+function meTextVisible(t) { const s = me_; if (!s.isVid || t.t0 == null) return true; const now = s.media.currentTime; return now >= t.t0 - 0.02 && now <= t.t1 + 0.02; }
+function meDrawText(ctx, d, t, edit) {
+  const lines = String(t.text || "").split("\n").slice(0, 8);
+  if (!lines.join("").trim()) return;
+  const fs = Math.max(8, t.size * d.W), lh = fs * 1.22;
+  ctx.save();
+  ctx.font = "800 " + fs + "px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const wMax = Math.max(...lines.map((l) => ctx.measureText(l).width));
+  const cx = t.x * d.W, cy = t.y * d.H, top = cy - (lines.length * lh) / 2;
+  const pad = fs * 0.35;
+  const box = { x: cx - wMax / 2 - pad, y: top - pad * 0.6, w: wMax + pad * 2, h: lines.length * lh + pad * 1.2 };
+  t._box = box;
+  const light = (c) => { const n = parseInt(String(c).slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+  if (t.style === "box") {
+    ctx.fillStyle = t.color;
+    const r = fs * 0.3;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(box.x, box.y, box.w, box.h, r); else ctx.rect(box.x, box.y, box.w, box.h);
+    ctx.fill();
+  }
+  lines.forEach((l, i) => {
+    const y = top + lh * i + lh / 2;
+    if (t.style === "outline") { ctx.lineWidth = fs * 0.14; ctx.strokeStyle = light(t.color) ? "#000" : "#fff"; ctx.lineJoin = "round"; ctx.strokeText(l, cx, y); }
+    else if (t.style !== "box") { ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = fs * 0.18; ctx.shadowOffsetY = fs * 0.04; }
+    ctx.fillStyle = t.style === "box" ? (light(t.color) ? "#111" : "#fff") : t.color;
+    ctx.fillText(l, cx, y);
+    ctx.shadowColor = "transparent";
+  });
+  if (edit) { ctx.setLineDash([fs * 0.25, fs * 0.2]); ctx.lineWidth = Math.max(2, d.W / 400); ctx.strokeStyle = "rgba(79,195,247,.95)"; ctx.strokeRect(box.x, box.y, box.w, box.h); }
+  ctx.restore();
+}
+function meDraw(ctx, d) {
+  const s = me_;
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, d.W, d.H);
+  meMedia(ctx, d);
+  const flt = ME_FILTER_OK && s.filter && ME_FILTER[s.filter];
+  if (flt && s.fAmt > 0) meMedia(ctx, d, flt, s.fAmt);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (const st of s.strokes) {
     if (!st.pts.length) continue;
@@ -19765,6 +19823,11 @@ function meDraw(ctx, d) {
     for (const p of st.pts.slice(1)) ctx.lineTo(p[0] * d.W, p[1] * d.H);
     if (st.pts.length === 1) ctx.lineTo(st.pts[0][0] * d.W + 0.1, st.pts[0][1] * d.H);
     ctx.stroke();
+  }
+  for (const t of s.texts) {
+    const sel = !s.exporting && s.tool === "text" && s.sel === t;
+    if (sel || meTextVisible(t)) meDrawText(ctx, d, t, sel);
+    else t._box = null;
   }
 }
 function meFrame() {
@@ -19802,6 +19865,63 @@ function mePanel() {
         h("button", { type: "button", class: "me-chip", disabled: !s.strokes.length, onclick: () => { s.strokes.pop(); mePanel(); } }, icon("undo"), T("Назад")),
         h("button", { type: "button", class: "me-chip", disabled: !s.strokes.length, onclick: () => { s.strokes = []; mePanel(); } }, T("Стереть всё"))),
       h("div", { class: "me-hint" }, T("Рисуйте прямо на фото")));
+  } else if (s.tool === "filter") {
+    // превью фильтров — из текущего кадра
+    const d = meDims(), k = 58 / Math.min(d.W, d.H);
+    const thumbs = ME_FILTERS.map(([key, name, f]) => {
+      const c = h("canvas", { width: "58", height: "58" }), cx = c.getContext("2d");
+      cx.save(); cx.translate(29 - d.W * k / 2, 29 - d.H * k / 2); cx.scale(k, k);
+      const keep = s.exporting; s.exporting = true;
+      if (f && ME_FILTER_OK) { cx.filter = f; }
+      meMedia(cx, d);
+      s.exporting = keep;
+      cx.restore();
+      return h("button", { type: "button", class: "me-flt" + (s.filter === key ? " on" : ""), onclick: () => { s.filter = key; s.dirty = true; mePanel(); } }, c, T(name));
+    });
+    const amt = h("input", { type: "range", min: "0", max: "1", step: "0.05", value: String(s.fAmt), "aria-label": T("Сила фильтра") });
+    amt.addEventListener("input", () => { s.fAmt = Number(amt.value); s.dirty = true; });
+    p.replaceChildren(h("div", { class: "me-flts" }, ...thumbs),
+      s.filter !== "none" ? h("div", { class: "me-row" }, h("span", { class: "me-l" }, T("Сила")), amt) : null,
+      ME_FILTER_OK ? null : h("div", { class: "me-hint" }, T("Этот браузер не умеет фильтры — обновите его или откройте в Chrome")));
+  } else if (s.tool === "text") {
+    const t = s.sel;
+    const add = h("button", { type: "button", class: "me-chip", onclick: () => {
+      const nt = { text: "", x: 0.5, y: 0.5 - 0.06 * (s.texts.length % 4), size: 0.07, color: "#ffffff", style: "plain", t0: null, t1: null };
+      if (s.isVid) { nt.t0 = Math.max(s.t0, Math.min(s.media.currentTime, s.t1 - 0.5)); nt.t1 = s.t1; }
+      s.texts.push(nt); s.sel = nt; s.dirty = true; mePanel();
+      const inp = p.querySelector(".me-txt"); if (inp) inp.focus();
+    } }, "＋ " + T("Текст"));
+    if (!t) {
+      p.replaceChildren(h("div", { class: "me-row" }, add, s.texts.length ? h("span", { class: "me-hint" }, T("Нажмите на текст на кадре, чтобы изменить его")) : null),
+        h("div", { class: "me-hint" }, s.isVid ? T("Текст можно показать только на нужные секунды видео") : T("Текст останется на фото навсегда")));
+      return;
+    }
+    const inp = h("textarea", { class: "me-txt", rows: "1", maxlength: "200", placeholder: T("Введите текст") });
+    inp.value = t.text;
+    const fit = () => { inp.rows = Math.min(3, Math.max(1, inp.value.split("\n").length)); };
+    fit();
+    inp.addEventListener("input", () => { t.text = inp.value; s.dirty = true; fit(); });
+    const size = h("input", { type: "range", min: "0.03", max: "0.16", step: "0.005", value: String(t.size), "aria-label": T("Размер") });
+    size.addEventListener("input", () => { t.size = Number(size.value); });
+    const rows = [
+      h("div", { class: "me-row" }, inp,
+        h("button", { type: "button", class: "me-chip", onclick: () => { s.texts = s.texts.filter((x) => x !== t); s.sel = null; mePanel(); } }, T("Удалить")),
+        h("button", { type: "button", class: "me-chip on", onclick: () => { if (!t.text.trim()) s.texts = s.texts.filter((x) => x !== t); s.sel = null; mePanel(); } }, T("Готово"))),
+      h("div", { class: "me-colors" }, ...ME_COLORS.map((c) => { const b = h("button", { type: "button", class: "me-col" + (t.color === c ? " on" : ""), "aria-label": c, onclick: () => { t.color = c; mePanel(); } }); b.style.background = c; return b; })),
+      h("div", { class: "me-row" }, h("div", { class: "me-chips" }, ...ME_TEXT_STYLES.map(([k, n]) => h("button", { type: "button", class: "me-chip" + (t.style === k ? " on" : ""), onclick: () => { t.style = k; mePanel(); } }, T(n)))),
+        h("span", { class: "me-l", style: "min-width:0" }, "A"), size)];
+    if (s.isVid) {
+      const a = h("input", { type: "range", min: String(s.t0), max: String(s.t1), step: "0.1", value: String(t.t0), "aria-label": T("Показать с") });
+      const b = h("input", { type: "range", min: String(s.t0), max: String(s.t1), step: "0.1", value: String(t.t1), "aria-label": T("Скрыть в") });
+      const info = h("span", { class: "me-hint" });
+      const paint = () => { info.textContent = T("Текст на экране: ") + meFmt(t.t0) + " – " + meFmt(t.t1); };
+      a.addEventListener("input", () => { t.t0 = Math.min(Number(a.value), t.t1 - 0.3); a.value = String(t.t0); s.media.currentTime = t.t0; paint(); });
+      b.addEventListener("input", () => { t.t1 = Math.max(Number(b.value), t.t0 + 0.3); b.value = String(t.t1); s.media.currentTime = Math.max(t.t0, t.t1 - 1); paint(); });
+      paint();
+      rows.push(h("div", { class: "me-row" }, h("span", { class: "me-l" }, T("С")), a), h("div", { class: "me-row" }, h("span", { class: "me-l" }, T("До")), b),
+        h("div", { class: "me-row me-sp" }, info, h("button", { type: "button", class: "me-chip", onclick: () => { t.t0 = s.t0; t.t1 = s.t1; mePanel(); } }, T("Всё видео"))));
+    }
+    p.replaceChildren(...rows);
   } else if (s.tool === "time") {
     const a = h("input", { type: "range", min: "0", max: String(s.dur), step: "0.1", value: String(s.t0), "aria-label": T("Начало") });
     const b = h("input", { type: "range", min: "0", max: String(s.dur), step: "0.1", value: String(s.t1), "aria-label": T("Конец") });
@@ -19839,18 +19959,25 @@ function mePoint(e) {
     cv.setPointerCapture(e.pointerId);
     const [x, y] = mePoint(e), d = meDims();
     if (s.tool === "draw") { s.strokes.push({ c: s.color, w: s.size, pts: [[x / d.W, y / d.H]] }); s.dirty = true; drag = { draw: true }; }
+    else if (s.tool === "text") {
+      // нажали на текст — выбираем и двигаем; мимо — снимаем выбор
+      const hit = [...s.texts].reverse().find((t) => t._box && x >= t._box.x && x <= t._box.x + t._box.w && y >= t._box.y && y <= t._box.y + t._box.h);
+      if (hit !== s.sel) { if (s.sel && !s.sel.text.trim()) s.texts = s.texts.filter((t) => t !== s.sel); s.sel = hit || null; mePanel(); }
+      drag = hit ? { text: hit, x, y } : null;
+    }
     else drag = { x, y };
   });
   cv.addEventListener("pointermove", (e) => {
     const s = me_; if (!s || !drag) return;
     const [x, y] = mePoint(e), d = meDims();
     if (drag.draw) { s.strokes[s.strokes.length - 1].pts.push([x / d.W, y / d.H]); return; }
+    if (drag.text) { const t = drag.text; t.x = Math.min(0.98, Math.max(0.02, t.x + (x - drag.x) / d.W)); t.y = Math.min(0.98, Math.max(0.02, t.y + (y - drag.y) / d.H)); drag.x = x; drag.y = y; s.dirty = true; return; }
     s.cx -= (x - drag.x) / d.sc; s.cy -= (y - drag.y) / d.sc; drag.x = x; drag.y = y; s.dirty = true; meClamp();
   });
   const up = () => { if (drag && drag.draw) mePanel(); drag = null; };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("wheel", (e) => {
-    const s = me_; if (!s || s.tool === "draw") return;
+    const s = me_; if (!s || s.tool === "draw" || s.tool === "text") return;
     e.preventDefault(); s.zoom = Math.min(4, Math.max(1, s.zoom * (e.deltaY < 0 ? 1.08 : 0.93))); s.dirty = true; meClamp();
     if (s.tool === "crop") { const z = $("mePanel").querySelector('input[type="range"]'); if (z) z.value = String(s.zoom); }
   }, { passive: false });
@@ -19891,21 +20018,38 @@ async function openMediaEditor(file, opts) {
   return new Promise((resolve) => {
     me_ = { file, url, media, isVid, mw, mh, dur, rot: 0, aspect: "orig", fixed: opts.fixed || 0, out: opts.out || null, zoom: 1, cx: mw / 2, cy: mh / 2,
       strokes: [], color: "#ff3b30", size: 0.012, tool: opts.maxDur && dur > opts.maxDur ? "time" : "crop", t0: 0, t1: opts.maxDur ? Math.min(dur, opts.maxDur) : dur,
-      maxDur: opts.maxDur || 0, audio: opts.audio !== false, dirty: !!opts.fixed || !!opts.force || (!!opts.maxDur && dur > opts.maxDur), bitrate: opts.bitrate || 0, resolve };
+      maxDur: opts.maxDur || 0, audio: opts.audio !== false, dirty: !!opts.fixed || !!opts.force || (!!opts.maxDur && dur > opts.maxDur), bitrate: opts.bitrate || 0, resolve,
+      filter: "none", fAmt: 1, texts: [], sel: null, rich: opts.rich !== false };
+    // повторная правка того же файла: возвращаем кадр, обрезку, рисунок, фильтр и текст
+    const R = opts.restore;
+    if (R) {
+      for (const k of ["rot", "aspect", "zoom", "cx", "cy", "t0", "t1", "filter", "fAmt"]) if (R[k] != null) me_[k] = R[k];
+      me_.strokes = (R.strokes || []).map((x) => ({ ...x, pts: x.pts.slice() }));
+      me_.texts = (R.texts || []).map((x) => ({ ...x, _box: null }));
+      me_.dirty = true;
+    }
     meClamp();
     $("meTitle").textContent = opts.title || T("Изменить");
     $("meSave").textContent = opts.save || T("Готово");
     $("meTimeTab").hidden = !isVid;
+    $("meFilterTab").hidden = !me_.rich; $("meTextTab").hidden = !me_.rich;
     $("meBusy").hidden = true;
     $("dlgMedia").showModal();
     mePanel();
     me_.raf = requestAnimationFrame(meFrame);
   });
 }
+// к готовому файлу прикладываем правки — чтобы при повторном редактировании открыть исходник с ними же
+function meKeep(f, s) {
+  try { f._meState = { rot: s.rot, aspect: s.aspect, zoom: s.zoom, cx: s.cx, cy: s.cy, t0: s.t0, t1: s.t1, filter: s.filter, fAmt: s.fAmt,
+    strokes: s.strokes.map((x) => ({ ...x, pts: x.pts.slice() })), texts: s.texts.map((x) => ({ ...x, _box: null })) }; } catch (e) {}
+  return f;
+}
 async function meExport() {
   const s = me_;
   if (!s || s.exporting) return;
   const base = (s.file.name || "file").replace(/\.[^.]+$/, "");
+  s.sel = null; s.texts = s.texts.filter((t) => String(t.text || "").trim());
   if (!s.dirty && !s.strokes.length) { meClose(s.file); return; }
   const d = meDims();
   const cv = document.createElement("canvas"); cv.width = d.W; cv.height = d.H;
@@ -19914,7 +20058,7 @@ async function meExport() {
     meDraw(ctx, d);
     const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9));
     if (!blob) { toast(T("Не удалось сохранить картинку")); return; }
-    meClose(new File([blob], base + ".jpg", { type: "image/jpeg" }));
+    meClose(meKeep(new File([blob], base + ".jpg", { type: "image/jpeg" }), s));
     return;
   }
   // видео: перерисовываем кадры выбранного отрезка в холст и записываем его заново
@@ -19961,7 +20105,7 @@ async function meExport() {
   const blob = new Blob(chunks, { type });
   s.exporting = false;
   if (!blob.size) { busy.hidden = true; toast(T("Не удалось обработать видео")); return; }
-  meClose(new File([blob], base + "." + ext, { type }));
+  meClose(meKeep(new File([blob], base + "." + ext, { type }), s));
 }
 
 /* ---------- выбор нескольких сообщений: удалить или переслать сразу пачкой ---------- */
@@ -22163,7 +22307,7 @@ try { if (goneAcc) goneBoot(); else fastBoot(); } catch (e) { console.warn("boot
 <script>
 /* кошелёк — отдельным файлом; в приложении (встроенный интерфейс) берём его с сайта */
 (function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "wallet.js?v=c674ea31"; document.body.append(s); })();
-(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "clips.js?v=a92539f3"; s.onload = function () { if (ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe($("pgClips"), { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
+(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "clips.js?v=6a65a05f"; s.onload = function () { if (ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe($("pgClips"), { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
 (function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "news.js?v=ab7f6588"; s.onload = function () { if (window.MNews && ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe(MNews.page, { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
 </script>
 </body>
