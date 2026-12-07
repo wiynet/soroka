@@ -33,7 +33,37 @@
 .cl-big { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / .38); pointer-events: none; opacity: 0; transform: scale(.7); transition: opacity .18s, transform .22s var(--ease, ease); }
 .cl-big svg { width: 38px; height: 38px; margin-left: 4px; }
 .cl-slide.upaused .cl-big { opacity: 1; transform: none; }
-.cl-spin { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .25); border-top-color: #fff; animation: cl-rot .8s linear infinite; pointer-events: none; opacity: 0; transition: opacity .2s .25s; }
+.cl-spin { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .25); border-top-color: #fff; animation: cl-rot .8s linear infinite; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.cl-slide.wait .cl-spin { transition-delay: 1.6s; }
+/* загрузка: линия снизу расходится от центра (как в TikTok); без обложки — мерцающая заготовка */
+.cl-load { position: absolute; left: 0; right: 0; bottom: calc(83px + env(safe-area-inset-bottom, 0px)); height: 2px; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .2s; overflow: hidden; }
+.cl-load::before { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: 50% 50%; animation: cl-grow 1s ease-out infinite; }
+.cl-slide.wait .cl-load { opacity: 1; transition-delay: .12s; }
+@keyframes cl-grow { 0% { transform: scaleX(0); opacity: 1; } 70% { opacity: .9; } 100% { transform: scaleX(1); opacity: 0; } }
+.cl-stage.nocov { background: linear-gradient(110deg, #0e1619 30%, #1d2c33 45%, #0e1619 60%) 0 0 / 250% 100%; animation: cl-shim 1.4s linear infinite; }
+@keyframes cl-shim { to { background-position: -250% 0; } }
+.cl-skel { position: absolute; inset: 0; background: linear-gradient(110deg, #0b1114 30%, #18242a 45%, #0b1114 60%) 0 0 / 250% 100%; animation: cl-shim 1.4s linear infinite; }
+.cl-skr { position: absolute; right: 12px; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 22px; }
+.cl-skr i, .cl-skm i { display: block; border-radius: 99px; background: rgb(255 255 255 / .1); }
+.cl-skr i { width: 40px; height: 40px; }
+.cl-skr i:first-child { width: 46px; height: 46px; }
+.cl-skm { position: absolute; left: 14px; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; width: 60%; }
+.cl-skm i { height: 14px; }
+.cl-skm i:first-child { width: 40%; height: 16px; }
+.cl-skm i:last-child { width: 70%; }
+@media (min-width: 761px) { .cl-skel { left: 50%; width: min(420px, 40vw); translate: -50% 0; top: 14px; bottom: 92px; border-radius: 16px; } .cl-load { bottom: 4px; } }
+dialog.cl-view .cl-load { bottom: calc(9px + env(safe-area-inset-bottom, 0px)); }
+/* фото-клипы: листаются вбок, точки снизу */
+.cl-ph { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.cl-ph::-webkit-scrollbar { display: none; }
+.cl-phi { flex: 0 0 100%; height: 100%; scroll-snap-align: center; display: grid; place-items: center; }
+.cl-phi img { width: 100%; height: 100%; object-fit: contain; }
+.cl-stage.fill .cl-phi img { object-fit: cover; }
+.cl-dots { position: absolute; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 5px; z-index: 3; pointer-events: none; }
+.cl-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgb(255 255 255 / .45); transition: background .2s, transform .2s; }
+.cl-dots i.on { background: #fff; transform: scale(1.25); }
+@media (min-width: 761px) { .cl-dots { bottom: 8px; } }
+dialog.cl-view .cl-dots { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 .cl-slide.wait .cl-spin { opacity: 1; }
 @keyframes cl-rot { to { transform: rotate(360deg); } }
 .cl-err { position: absolute; inset: 0; display: grid; place-content: center; gap: 10px; text-align: center; padding: 24px; font-size: 15px; color: rgb(255 255 255 / .85); }
@@ -60,7 +90,8 @@
 .cl-cap.open { -webkit-line-clamp: unset; display: block; max-height: 40vh; overflow-y: auto; }
 .cl-cap a, .cl-ctx a { color: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
 .cl-ctx a { color: var(--accent, #19c3b5); font-weight: 600; }
-.cl-music { display: flex; align-items: center; gap: 6px; font-size: 13.5px; opacity: .92; min-width: 0; }
+.cl-music { display: flex; align-items: center; gap: 6px; font: 500 13.5px/1.3 system-ui, sans-serif; opacity: .95; min-width: 0; max-width: 100%; justify-self: start; border: 0; padding: 2px 0; background: none; color: #fff; text-shadow: inherit; cursor: pointer; text-align: left; }
+.cl-music:hover span { text-decoration: underline; }
 .cl-music svg { width: 15px; height: 15px; flex: none; }
 .cl-music span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-tags { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -198,6 +229,53 @@ dialog.cl-view .cl-rail { bottom: calc(26px + env(safe-area-inset-bottom, 0px));
 dialog.cl-view .cl-meta { bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 761px) { dialog.cl-view .cl-slide { padding: 14px 0; } dialog.cl-view .cl-meta { bottom: 20px; } dialog.cl-view .cl-prog { bottom: 0; } }
+/* звук: страница, выбор, строки */
+dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12px 14px 20px; height: 100%; max-height: none; box-sizing: border-box; overflow-y: auto; max-width: 980px; margin: 0 auto; }
+.cl-snd-head { display: flex; gap: 16px; align-items: center; }
+.cl-snd-art { position: relative; flex: none; width: 112px; height: 112px; border-radius: 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, var(--accent, #19c3b5), #2fb8ff 55%, #7a5cff); box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--accent, #19c3b5) 80%, transparent); }
+.cl-snd-art > svg { width: 46px; height: 46px; }
+.cl-snd-art .cl-sp { position: absolute; right: -8px; bottom: -8px; }
+.cl-snd-info { display: grid; gap: 8px; min-width: 0; justify-items: start; }
+.cl-snd-t { display: flex; gap: 6px; align-items: center; min-width: 0; flex-wrap: wrap; }
+.cl-snd-t h2 { margin: 0; font-size: 21px; overflow-wrap: anywhere; }
+.cl-sp { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent, #19c3b5); color: #fff; cursor: pointer; box-shadow: 0 4px 12px rgb(0 0 0 / .25); }
+.cl-sp svg { width: 18px; height: 18px; }
+.cl-srow { display: flex; gap: 10px; align-items: center; padding: 8px 14px; }
+.cl-srow-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cl-srow-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-srow-t span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-upmus .cl-srow { padding: 0; align-items: flex-end; }
+.cl-cp-snd { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); }
+.cl-cp-snd .btn { padding-left: 12px; padding-right: 12px; }
+.cl-cp-sndic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, var(--accent, #19c3b5), #2fb8ff); }
+.cl-cp-sndic svg { width: 20px; height: 20px; }
+.cl-cp-prev img { width: 100%; height: 100%; object-fit: contain; }
+.cl-cp-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.cl-cp-th, .cl-cp-add { position: relative; flex: none; width: 54px; height: 72px; border-radius: 9px; overflow: hidden; border: 2px solid transparent; padding: 0; background: var(--panel-2); cursor: pointer; }
+.cl-cp-th.on { border-color: var(--accent, #19c3b5); }
+.cl-cp-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cl-cp-th span { position: absolute; left: 3px; top: 3px; min-width: 16px; height: 16px; border-radius: 8px; font: 700 10.5px/16px system-ui; color: #fff; background: rgb(0 0 0 / .55); }
+.cl-cp-add { display: grid; place-items: center; color: var(--muted); border: 2px dashed var(--line); }
+.cl-cp-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.cl-cp-tools .btn { display: inline-flex; align-items: center; gap: 4px; }
+.cl-cp-tools .btn svg { width: 16px; height: 16px; }
+.cl-cp-tools .flip svg { transform: scaleX(-1); }
+/* карточка фоновой загрузки */
+.cl-up { position: fixed; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); translate: -50% 0; z-index: 90; width: min(420px, calc(100vw - 20px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 14px 40px rgb(0 0 0 / .35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: cl-drop .35s var(--ease, ease); }
+.cl-up[hidden] { display: none; }
+.cl-up.done { cursor: pointer; }
+@keyframes cl-drop { from { transform: translateY(-24px); opacity: 0; } }
+.cl-up-th { flex: none; width: 42px; height: 56px; border-radius: 8px; overflow: hidden; background: var(--panel-2); }
+.cl-up-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cl-up-tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cl-up-tx b { font-size: 14.5px; }
+.cl-up-tx span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-ring { --p: 0; flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent, #19c3b5) calc(var(--p) * 1%), color-mix(in srgb, var(--ink) 12%, transparent) 0); position: relative; transition: --p .3s; }
+.cl-ring::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--panel); }
+.cl-ring > * { position: relative; font-size: 11px; }
+.cl-ring svg { width: 22px; height: 22px; color: var(--accent, #19c3b5); }
+.cl-up.done .cl-ring { background: var(--accent, #19c3b5); }
+.cl-up.err .cl-up-tx b { color: #ff453a; }
 /* админка */
 .cl-adm { display: grid; gap: 12px; }
 .cl-adm .cl-meter { height: 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
@@ -249,6 +327,13 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     return d.toLocaleDateString(en() ? "en-GB" : "ru-RU", { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "2-digit" });
   }
   const coverUrl = (p) => COVERS + String(p).split("/").map(encodeURIComponent).join("/");
+  const pubUrl = (base, p) => base + String(p).split("/").map(encodeURIComponent).join("/");
+  const photoUrl = (p) => pubUrl(SUPABASE_URL + "/storage/v1/object/public/clip_photos/", p);
+  const isPhotos = (c) => c && c.kind === "photos";
+  // звук играет отдельно от видео: у фото-клипов и когда автор взял чужой звук
+  const extSound = (c) => !!(c && c.sound && c.sound.ok && (isPhotos(c) || c.sound.clip_id !== c.id));
+  // как replaceChildren, но пропускает null/false (иначе в разметку попадает текст «null»)
+  const rc = (el, ...kids) => el.replaceChildren(...kids.flat().filter((x) => x != null && x !== false));
   const avOf = (a, size) => avatar(a ? a.display_name : "?", a ? a.id : "?", size, a ? a.avatar_path : null);
   function errText(e) {
     const m = String((e && e.message) || e || "");
@@ -298,11 +383,34 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
   const listeners = new Set();      // обновление счётчиков в карточках: clip → перерисовать
   function emit(c) { for (const fn of listeners) try { fn(c); } catch (e) {} }
 
+  const tickets = new Map();   // клип → до какого времени действует билет
+  async function ticket(c) {
+    const t0 = tickets.get(c.id);
+    if (t0 && t0 > Date.now()) return;
+    const t = await rpc("clip_play", { p_clip: c.id });
+    if (t && t.paused) { setPaused(true); throw new Error("paused"); }
+    tickets.set(c.id, Date.now() + 15 * 60 * 1000);
+    if (c.sound && c.sound.kind === "clip" && c.sound.clip_id && c.sound.clip_id !== c.id) tickets.set(c.sound.clip_id, Date.now() + 15 * 60 * 1000);
+  }
+  // адрес звука: своя музыка — открытый файл; звук из видео — подписанная ссылка на это видео
+  async function soundSrc(snd, viaClip) {
+    if (snd.kind === "file") return pubUrl(SUPABASE_URL + "/storage/v1/object/public/clip_sounds/", snd.path);
+    const hit = urls.get(snd.clip_id);
+    if (hit && hit.exp > Date.now()) return hit.url;
+    if (viaClip) await ticket(viaClip);
+    else {
+      const t = await rpc("sound_play", { p_id: snd.id });
+      if (t && t.paused) { setPaused(true); throw new Error("paused"); }
+    }
+    const s = await sb.storage.from("clips").createSignedUrl(snd.path, 3600);
+    if (s.error || !s.data) throw s.error || new Error("no url");
+    urls.set(snd.clip_id, { url: s.data.signedUrl, exp: Date.now() + 15 * 60 * 1000 });
+    return s.data.signedUrl;
+  }
   async function srcOf(c) {
     const hit = urls.get(c.id);
     if (hit && hit.exp > Date.now()) return hit.url;
-    const t = await rpc("clip_play", { p_clip: c.id });
-    if (t && t.paused) { setPaused(true); throw new Error("paused"); }
+    await ticket(c);
     const s = await sb.storage.from("clips").createSignedUrl(c.path, 3600);
     if (s.error || !s.data) throw s.error || new Error("no url");
     urls.set(c.id, { url: s.data.signedUrl, exp: Date.now() + 15 * 60 * 1000 });
@@ -343,6 +451,12 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       return v;
     });
 
+    // отдельный звук (фото-клипы и чужой звук у видео) и смена фото
+    const aud = new Audio();
+    aud.loop = true; aud.preload = "auto"; aud._cid = 0;
+    let phT = 0;
+    const PH_MS = 3200;
+
     const io = new IntersectionObserver((ents) => {
       for (const e of ents) if (e.isIntersecting && e.intersectionRatio >= 0.6) { const i = P.slides.indexOf(e.target); if (i >= 0) setActive(i); }
     }, { root: feed, threshold: [0.6] });
@@ -364,9 +478,21 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       const s = h("div", { class: "cl-slide" });
       s._c = c;
       if (c.cover) s.append(h("img", { class: "cl-bg", src: coverUrl(c.cover), alt: "", loading: "lazy", decoding: "async" }));
-      const stage = h("div", { class: "cl-stage" + (vert && phoneLayout() ? " fill" : "") + (c.w > c.h * 1.1 ? " wide" : "") });
-      if (c.cover) stage.append(h("img", { class: "cl-poster", src: coverUrl(c.cover), alt: "", decoding: "async" }));
-      stage.append(h("div", { class: "cl-shade top" }), h("div", { class: "cl-shade" }), h("div", { class: "cl-big" }, sv("eye")), h("div", { class: "cl-spin" }));
+      const stage = h("div", { class: "cl-stage" + (vert && phoneLayout() ? " fill" : "") + (c.w > c.h * 1.1 && !isPhotos(c) ? " wide" : "") + (c.cover ? "" : " nocov") });
+      if (isPhotos(c)) {
+        const list = c.photos || [];
+        const strip = h("div", { class: "cl-ph" }, ...list.map((p, k) => h("div", { class: "cl-phi" }, h("img", { src: photoUrl(p), alt: "", loading: k < 2 ? "eager" : "lazy", decoding: "async",
+          onload: k ? null : () => s.classList.remove("wait") }))));
+        const dots = list.length > 1 ? h("div", { class: "cl-dots" }, ...list.map((_, k) => h("i", { class: k ? null : "on" }))) : null;
+        strip.addEventListener("scroll", () => {
+          const k = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth));
+          if (dots) [...dots.children].forEach((d, j) => d.classList.toggle("on", j === k));
+        }, { passive: true });
+        strip.addEventListener("pointerdown", () => { s._touched = Date.now(); }, { passive: true });
+        stage.append(strip);
+        if (dots) stage.append(dots);
+      } else if (c.cover) stage.append(h("img", { class: "cl-poster", src: coverUrl(c.cover), alt: "", decoding: "async" }));
+      stage.append(h("div", { class: "cl-shade top" }), h("div", { class: "cl-shade" }), h("div", { class: "cl-big" }, sv("eye")), h("div", { class: "cl-spin" }), h("div", { class: "cl-load" }));
       // подпись: автор, текст, звук
       const a = c.author || {};
       const cap = c.caption ? h("div", { class: "cl-cap", onclick: (e) => { e.stopPropagation(); e.currentTarget.classList.toggle("open"); } }, ...rich(c.caption, (t) => openSearch(t))) : null;
@@ -378,10 +504,12 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
         h("button", { class: "cl-name", type: "button", onclick: (e) => { e.stopPropagation(); openAuthor(a); } }, "@" + (a.username || ""), tickFor(a), h("span", { class: "cl-when" }, "· " + ago(c.created_at))),
         tags.length ? h("div", { class: "cl-tags" }, ...tags) : null,
         cap,
-        h("div", { class: "cl-music" }, sv("note"), h("span", {}, T("Оригинальный звук · ") + (a.display_name || a.username || "")))));
-      const prog = h("div", { class: "cl-prog" }, h("i"));
-      seekable(prog);
-      stage.append(prog);
+        h("button", { class: "cl-music", type: "button", onclick: (e) => { e.stopPropagation(); if (c.sound) openSound(c.sound.id); } }, sv("note"), h("span", {}, musicText(c)))));
+      if (!isPhotos(c)) {
+        const prog = h("div", { class: "cl-prog" }, h("i"));
+        seekable(prog);
+        stage.append(prog);
+      }
       // кнопки справа
       const mine = c.user_id === me();
       const fol = !mine && !c.following ? h("button", { class: "cl-fol", type: "button", "aria-label": T("Подписаться"), onclick: (e) => { e.stopPropagation(); follow(c, true); } }, icon("plus")) : null;
@@ -445,7 +573,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       } catch (e) {
         if (/paused/.test(String(e && e.message))) setPaused(true);
       } finally { P.loading = false; }
-      if (!P.items.length && opts.empty) { feed.replaceChildren(); root.querySelector(".cl-empty") || root.append(opts.empty()); }
+      if (!P.items.length && opts.empty) { rc(feed, ); root.querySelector(".cl-empty") || root.append(opts.empty()); }
       if (P.idx < 0 && P.items.length) setActive(0);
     }
 
@@ -454,6 +582,13 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     async function prepare(i, force) {
       const c = P.items[i], s = P.slides[i];
       if (!c || !s || P.destroyed) return;
+      if (isPhotos(c)) {
+        if (serverPaused && !isAdm() && c.user_id !== me()) return null;
+        if (!force && i < P.idx) return null;
+        if (i === P.idx) { const im = s.querySelector(".cl-phi img"); if (!im || !im.complete) s.classList.add("wait"); }
+        try { await ticket(c); } catch (e) { if (i === P.idx) slideErr(s, errText(e)); return null; }
+        return "photos";
+      }
       let v = videoAt(i);
       if (!v) {
         v = pool.find((x) => x._i < 0 || Math.abs(x._i - P.idx) > 1) || pool.find((x) => x._i !== P.idx);
@@ -481,26 +616,67 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       }
     }
     function canPlay() { return !P.destroyed && opts.canPlay() && !document.hidden && (!serverPaused || isAdm() || (P.items[P.idx] && P.items[P.idx].user_id === me())); }
-    function playCur() {
+    function pauseCur() {
       const v = videoAt(P.idx);
-      const s = P.slides[P.idx];
-      if (!v || !s || !v.getAttribute("src")) return;
-      if (!canPlay() || P.upaused) { if (!v.paused) v.pause(); return; }
+      if (v && !v.paused) v.pause();
+      if (!aud.paused) aud.pause();
+      stopPhotos();
+    }
+    function playCur() {
+      const c = P.items[P.idx], s = P.slides[P.idx];
+      if (!c || !s) return;
+      if (!canPlay() || P.upaused) { pauseCur(); return; }
+      if (isPhotos(c)) { startPhotos(s, c); playAudio(c); return; }
+      const v = videoAt(P.idx);
+      if (!v || !v.getAttribute("src")) return;
+      const ext = extSound(c);
+      if (ext) playAudio(c);
       if (!v.paused) return;
-      v.muted = !soundOn;
+      v.muted = ext || !soundOn;
       const p = v.play();
       if (p && p.catch) p.catch(() => {
         // без жеста браузер не даёт играть со звуком — играем без звука и показываем кнопку
         if (!v.muted) { soundOn = false; applySound(); v.muted = true; v.play().catch(() => {}); }
       });
     }
+    async function playAudio(c) {
+      if (!extSound(c)) { if (!aud.paused) aud.pause(); return; }
+      if (aud._cid !== c.id) {
+        aud._cid = c.id; aud.pause();
+        try {
+          const u = await soundSrc(c.sound, c);
+          if (aud._cid !== c.id || P.destroyed) return;
+          aud.src = u;
+          try { aud.currentTime = 0; } catch (e) {}
+        } catch (e) { return; }
+      }
+      if (P.items[P.idx] !== c || !canPlay() || P.upaused || !aud.getAttribute("src")) return;
+      aud.muted = !soundOn;
+      if (aud.paused) aud.play().catch(() => { if (soundOn) { soundOn = false; applySound(); aud.muted = true; } });
+    }
+    function startPhotos(s, c) {
+      if (phT) return;
+      phT = setInterval(() => {
+        if (P.items[P.idx] !== c || !canPlay() || P.upaused) return;
+        const strip = s.querySelector(".cl-ph"); if (!strip) return;
+        if (W && W.id === c.id) W.secs += PH_MS / 1000;
+        const n = (c.photos || []).length;
+        if (n <= 1) { if (W && W.secs >= 5) W.done = true; return; }
+        if (s._touched && Date.now() - s._touched < 4000) return;   // листали сами — не мешаем
+        const k = Math.round(strip.scrollLeft / Math.max(1, strip.clientWidth)), nk = (k + 1) % n;
+        if (nk === 0 && W) { W.done = true; W.loops++; }
+        strip.scrollTo({ left: nk * strip.clientWidth, behavior: motionOK() ? "smooth" : "auto" });
+      }, PH_MS);
+    }
+    function stopPhotos() { clearInterval(phT); phT = 0; }
     function applySound() {
       for (const p of players) p.sound();
     }
     P.sound = () => {
-      for (const v of pool) v.muted = !soundOn;
+      for (const v of pool) v.muted = !soundOn || extSound(P.items[v._i]);
+      aud.muted = !soundOn;
       muteBtn.hidden = soundOn || P.idx < 0;
-      for (const s of P.slides) { const b = s.querySelector(".snd .ic"); if (b) b.replaceChildren(sv(soundOn ? "snd" : "mute")); }
+      for (const s of P.slides) { const b = s.querySelector(".snd .ic"); if (b) rc(b, sv(soundOn ? "snd" : "mute")); }
       if (soundOn) playCur();
     };
 
@@ -516,6 +692,11 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       }
       W.lastT = t;
       if (dur && t >= dur * 0.92) W.done = true;
+      // чужой звук идёт вместе с видео
+      if (extSound(c) && aud._cid === c.id && aud.duration && !aud.paused) {
+        const target = t % aud.duration;
+        if (Math.abs(aud.currentTime - target) > 0.45) try { aud.currentTime = target; } catch (e) {}
+      }
       const bar = P.slides[P.idx].querySelector(".cl-prog > i");
       if (bar && dur && !bar._drag) bar.style.transform = "scaleX(" + Math.min(1, t / dur) + ")";
     }
@@ -534,13 +715,16 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       finishWatch();
       const old = videoAt(P.idx);
       if (old) old.pause();
+      stopPhotos();
+      if (!aud.paused) aud.pause();
+      aud._cid = 0;
       const os = P.slides[P.idx]; if (os) os.classList.remove("upaused", "wait");
       P.idx = i; P.upaused = false;
       W = { id: P.items[i].id, secs: 0, lastT: null, done: false, loops: 0 };
       muteBtn.hidden = soundOn;
       prepare(i, true).then((v) => {
         if (!v || P.idx !== i) return;
-        try { if (v.currentTime > 0.3) v.currentTime = 0; } catch (e) {}
+        if (v !== "photos") try { if (v.currentTime > 0.3) v.currentTime = 0; } catch (e) {}
         playCur();
       });
       if (i + 1 < P.items.length) prepare(i + 1, true);
@@ -575,8 +759,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
         if (!soundOn) { soundOn = true; applySound(); return; }   // первое касание без звука — включает звук
         P.upaused = !P.upaused;
         s.classList.toggle("upaused", P.upaused);
-        const v = videoAt(P.idx);
-        if (P.upaused) { if (v) v.pause(); } else playCur();
+        if (P.upaused) pauseCur(); else playCur();
       }, 260);
     }
     function burst(s, x, y) {
@@ -605,14 +788,15 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     /* --- снаружи --- */
     P.tick = () => {
       if (P.destroyed) return;
+      const c = P.items[P.idx];
+      if (!c) return;
+      if (!canPlay() || P.upaused) { pauseCur(); return; }
+      if (!W) W = { id: c.id, secs: 0, lastT: null, done: false, loops: 0 };   // вернулись на страницу — считаем просмотр заново
+      if (isPhotos(c)) { if (!phT || (extSound(c) && aud.paused)) playCur(); return; }
       const v = videoAt(P.idx);
-      if (!v) return;
-      if (!canPlay() || P.upaused) { if (!v.paused) v.pause(); }
-      else if (!W && P.items[P.idx]) W = { id: P.items[P.idx].id, secs: 0, lastT: null, done: false, loops: 0 };   // вернулись на страницу — считаем просмотр заново
-      if (!canPlay() || P.upaused) return;
-      if (v.paused && v.getAttribute("src") && v.readyState >= 2) playCur();
+      if (v && v.getAttribute("src") && v.readyState >= 2 && (v.paused || (extSound(c) && aud.paused))) playCur();
     };
-    P.pauseAll = () => { for (const v of pool) v.pause(); };
+    P.pauseAll = () => { for (const v of pool) v.pause(); if (!aud.paused) aud.pause(); stopPhotos(); };
     P.remove = (id) => {
       const i = P.items.findIndex((x) => x.id === id);
       if (i < 0) return;
@@ -633,6 +817,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       listeners.delete(onClip);
       players.delete(P);
       for (const v of pool) { v.pause(); v.removeAttribute("src"); try { v.load(); } catch (e) {} }
+      stopPhotos(); aud.pause(); aud.removeAttribute("src");
       root.remove();
     };
     P.current = () => P.items[P.idx];
@@ -644,7 +829,12 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       const st = Math.min(Math.max(opts.start || 0, 0), P.items.length - 1);
       requestAnimationFrame(() => { feed.scrollTop = P.slides[st].offsetTop; setActive(st); });
       if (opts.more && st >= P.items.length - 3) loadMore();
-    } else loadMore();
+    } else {
+      // первая порция ещё грузится — показываем заготовку ленты
+      const sk = h("div", { class: "cl-skel" }, h("div", { class: "cl-skr" }, h("i"), h("i"), h("i"), h("i")), h("div", { class: "cl-skm" }, h("i"), h("i"), h("i")));
+      feed.append(sk);
+      loadMore().finally(() => sk.remove());
+    }
     P.sound();
     return P;
   }
@@ -718,6 +908,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       const paths = await rpc("clip_delete", { p_clip: c.id });
       if (paths && paths.path) sb.storage.from("clips").remove([paths.path]).then(() => {}, () => {});
       if (paths && paths.cover) sb.storage.from("clip_covers").remove([paths.cover]).then(() => {}, () => {});
+      if (paths && paths.photos && paths.photos.length) sb.storage.from("clip_photos").remove(paths.photos).then(() => {}, () => {});
       urls.delete(c.id);
       for (const p of [...players]) p.remove(c.id);
       toast(T("Клип удалён"));
@@ -753,7 +944,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
         title.textContent = T("Комментарии") + " · " + cnum(c.comments);
         const row = comRow(k, !!parent);
         row.classList.add("fresh");
-        list.querySelector(".cl-note") && list.replaceChildren();
+        list.querySelector(".cl-note") && rc(list, );
         if (parent) {
           const pr = list.querySelector('[data-k="' + parent + '"]') || list.querySelector('[data-k="' + (cs.replyTo.parent_id || 0) + '"]');
           let box = pr && pr.nextElementSibling && pr.nextElementSibling.classList.contains("cl-reps") ? pr.nextElementSibling : null;
@@ -770,7 +961,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       cs.replyTo = k;
       replying.hidden = !k;
       if (k) {
-        replying.replaceChildren(h("span", {}, T("Ответ ") + "@" + ((k.author && k.author.username) || "")), h("button", { type: "button", "aria-label": T("Отмена"), onclick: () => setReply(null) }, "×"));
+        rc(replying, h("span", {}, T("Ответ ") + "@" + ((k.author && k.author.username) || "")), h("button", { type: "button", "aria-label": T("Отмена"), onclick: () => setReply(null) }, "×"));
         if (!input.value.trim()) input.value = "@" + ((k.author && k.author.username) || "") + " ";
         input.focus();
         send.disabled = !input.value.trim();
@@ -840,19 +1031,19 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     }
     let loaded = 0, more = null;
     async function load(next) {
-      if (!next) { loaded = 0; list.replaceChildren(h("div", { class: "cl-note" }, T("Загружаем…"))); }
+      if (!next) { loaded = 0; rc(list, h("div", { class: "cl-note" }, T("Загружаем…"))); }
       try {
         const rows = await rpc("clip_comments_list", { p_clip: c.id, p_sort: cs.sort, p_parent: null, p_after: loaded, p_limit: 30 }) || [];
-        if (!next) list.replaceChildren();
+        if (!next) rc(list, );
         if (more) { more.remove(); more = null; }
         loaded += rows.length;
         for (const k of rows) { const r = comRow(k, false); list.append(r); const rb = repliesBtn(k, r); if (rb) list.append(rb); }
-        if (!loaded) list.replaceChildren(h("div", { class: "cl-note" }, c.allow_comments ? T("Пока нет комментариев. Будьте первым!") : T("Автор отключил комментарии")));
+        if (!loaded) rc(list, h("div", { class: "cl-note" }, c.allow_comments ? T("Пока нет комментариев. Будьте первым!") : T("Автор отключил комментарии")));
         if (rows.length === 30) { more = h("button", { class: "cl-more-reps", type: "button", style: "margin-left:14px", onclick: () => load(true) }, T("Показать ещё")); list.append(more); }
-      } catch (e) { list.replaceChildren(h("div", { class: "cl-note" }, errText(e))); }
+      } catch (e) { rc(list, h("div", { class: "cl-note" }, errText(e))); }
     }
     const foot = h("div", { class: "cl-foot" }, replying, h("div", { class: "cl-inrow" }, input, send));
-    sheet.replaceChildren(
+    rc(sheet, 
       h("div", { class: "cl-sh-head" }, title, seg, h("button", { class: "icon-btn", type: "button", "aria-label": T("Закрыть"), onclick: () => sheet.close() }, sv("x"))),
       list, foot);
     sheet.showModal();
@@ -891,14 +1082,14 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     if (!host) return;
     if (serverPaused && !isAdm()) {
       if (main) { main.destroy(); main = null; }
-      host.replaceChildren(h("div", { class: "cl-paused" }, h("div", { class: "cl-empty", style: "position:static;padding:0" },
+      rc(host, h("div", { class: "cl-paused" }, h("div", { class: "cl-empty", style: "position:static;padding:0" },
         h("div", { class: "ico" }, icon("clips")), h("h3", {}, T("Клипы на паузе")),
         h("p", {}, T("Сейчас клипы временно недоступны. Администраторы уже знают — скоро всё заработает.")))), top);
       return;
     }
     if (main && !reset) return;
     if (main) main.destroy();
-    host.replaceChildren();
+    rc(host, );
     const m = mode;
     main = makePlayer({
       root: host, top,
@@ -925,7 +1116,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     side && side.classList.add("in-clips");
     pg.classList.add("cl-on");
     if (!host) { host = h("div", { style: "position:absolute;inset:0" }); pg.append(host); }
-    myAv.replaceChildren(avOf(state.profile, "sm"));
+    rc(myAv, avOf(state.profile, "sm"));
     sb.rpc("clips_state").then(({ data }) => { if (data && data.paused !== serverPaused) setPaused(!!data.paused); }, () => {});
     if (!main) paintMain(true);
     if (typeof flash === "function") flash(host, 400, "enter");
@@ -967,7 +1158,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
   function openViewer(items, start, more) {
     if (viewP) { viewP.destroy(); viewP = null; }
     viewBelow = new Set([...document.querySelectorAll("dialog[open]")].filter((d) => d !== view));
-    view.replaceChildren();
+    rc(view, );
     const close = h("button", { class: "cl-ib", type: "button", "aria-label": T("Закрыть"), onclick: () => view.close() }, icon("back"));
     const topV = h("div", { class: "cl-top" }, close, h("div", { style: "flex:1" }));
     // окно просмотра должно оказаться поверх всех: если оно уже открыто под другим окном — открываем заново
@@ -990,6 +1181,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     if (c.visibility === "me") badges.push(h("span", { title: T("Только я") }, icon("lock")));
     if (c.visibility === "followers") badges.push(h("span", { title: T("Для подписчиков") }, icon("users")));
     if (c.hidden) badges.push(h("span", { title: T("Скрыт из ленты") }, icon("eyeoff")));
+    if (isPhotos(c)) badges.push(h("span", { title: T("Фото") }, icon("image")));
     return h("button", { class: "cl-tile", type: "button", onclick },
       c.cover ? h("img", { src: coverUrl(c.cover), alt: "", loading: "lazy", decoding: "async" }) : null,
       h("span", { class: "cl-tv" }, sv("eye"), cnum(c.views)),
@@ -1008,13 +1200,13 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     const moreB = h("button", { class: "btn ghost", type: "button", hidden: true, onclick: () => load(true) }, T("Показать ещё"));
     const kinds = self ? h("div", { class: "seg", role: "tablist" }, ...[["own", T("Мои")], ["likes", T("Понравились")], ["saved", T("Сохранённые")]].map(([k, t]) =>
       h("button", { type: "button", role: "tab", "aria-checked": String(k === "own"), onclick: (e) => { kind = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); load(); } }, t))) : null;
-    el.replaceChildren(h("div", { class: "cl-pane" }, stats, btns, kinds, grid, moreB));
+    rc(el, h("div", { class: "cl-pane" }, stats, btns, kinds, grid, moreB));
     function paintStats(p) {
-      stats.replaceChildren(
+      rc(stats, 
         h("div", {}, h("b", {}, cnum(p.followers)), h("span", {}, plural(p.followers, T("подписчик"), T("подписчика"), T("подписчиков")))),
         h("div", {}, h("b", {}, cnum(p.following)), h("span", {}, plural(p.following, T("подписка"), T("подписки"), T("подписок")))),
         h("div", {}, h("b", {}, cnum(p.likes)), h("span", {}, plural(p.likes, T("лайк"), T("лайка"), T("лайков")))));
-      btns.replaceChildren();
+      rc(btns, );
       if (self) btns.append(h("button", { class: "btn", type: "button", onclick: (e) => pickVideo(e.currentTarget) }, "＋ " + T("Новый клип")));
       else btns.append(h("button", { class: "btn" + (p.i_follow ? " ghost" : ""), type: "button", onclick: async (e) => {
         const b = e.currentTarget; b.disabled = true;
@@ -1025,15 +1217,15 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     async function load(next) {
       if (busy) return;
       busy = true;
-      if (!next) { items = []; done = false; grid.replaceChildren(); }
+      if (!next) { items = []; done = false; rc(grid, ); }
       try {
         const rows = await rpc("clips_of", { p_user: user.id, p_kind: kind, p_before: next && items.length ? items[items.length - 1].id : null, p_limit: 30 }) || [];
         items = items.concat(rows);
         done = rows.length < 30;
         for (const c of rows) { const i = items.indexOf(c); grid.append(tile(c, () => openViewer(items.slice(), i, done ? null : moreFn()))); }
-        if (!items.length) grid.replaceChildren(h("div", { class: "empty-note", style: "grid-column:1/-1" },
+        if (!items.length) rc(grid, h("div", { class: "empty-note", style: "grid-column:1/-1" },
           kind === "likes" ? T("Здесь будут клипы, которые вам понравились") : kind === "saved" ? T("Сохраняйте клипы — они будут здесь") : self ? T("У вас пока нет клипов") : T("Пока нет клипов")));
-      } catch (e) { grid.replaceChildren(h("div", { class: "empty-note", style: "grid-column:1/-1" }, errText(e))); }
+      } catch (e) { rc(grid, h("div", { class: "empty-note", style: "grid-column:1/-1" }, errText(e))); }
       finally { busy = false; moreB.hidden = done; }
     }
     function moreFn() {
@@ -1060,42 +1252,186 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     for (const t of ["#mestario", "#юмор", "#музыка", "#игры", "#спорт"]) chips.append(h("button", { type: "button", onclick: () => { input.value = t; run(); } }, t));
     async function run() {
       const v = input.value.trim();
-      if (v.length < 2) { res.replaceChildren(); note.textContent = T("Введите хотя бы 2 символа"); chips.hidden = false; return; }
+      if (v.length < 2) { rc(res, ); note.textContent = T("Введите хотя бы 2 символа"); chips.hidden = false; return; }
       chips.hidden = true; note.textContent = T("Ищем…");
       try {
         const rows = await rpc("clips_search", { p_q: v, p_limit: 45 }) || [];
         note.textContent = rows.length ? T("Найдено: ") + rows.length : T("Ничего не нашли");
-        res.replaceChildren(...rows.map((c, i) => tile(c, () => openViewer(rows.slice(), i, null))));
+        rc(res, ...rows.map((c, i) => tile(c, () => openViewer(rows.slice(), i, null))));
       } catch (e) { note.textContent = errText(e); }
     }
     input.addEventListener("input", () => { clearTimeout(sTimer); sTimer = setTimeout(run, 350); });
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(sTimer); run(); } });
-    sdlg.replaceChildren(h("div", { class: "dlg" },
+    rc(sdlg, h("div", { class: "dlg" },
       h("div", { class: "cl-sr-head" }, h("button", { class: "icon-btn", type: "button", "aria-label": T("Назад"), onclick: () => sdlg.close() }, icon("back")), input),
       chips, note, res));
     if (!sdlg.open) sdlg.showModal();
     if (q) run(); else { note.textContent = T("Популярные темы:"); if (!phoneLayout()) input.focus(); }
   }
 
-  /* ---------- публикация ---------- */
-  const fileIn = h("input", { type: "file", accept: "video/*", hidden: true });
+  /* ---------- звуки: страница звука, прослушивание, выбор ---------- */
+  const prevAud = new Audio();
+  prevAud.loop = true; prevAud.preload = "auto";
+  let prevId = 0;
+  const prevBtns = new Set();
+  function paintPrev() {
+    for (const b of [...prevBtns]) {
+      if (!b.isConnected) { prevBtns.delete(b); continue; }
+      const on = prevId === b._sid && !prevAud.paused;
+      rc(b, icon(on ? "pause" : "play"));
+      b.setAttribute("aria-label", on ? T("Пауза") : T("Слушать"));
+    }
+  }
+  prevAud.addEventListener("play", paintPrev);
+  prevAud.addEventListener("pause", paintPrev);
+  function stopPrev() { if (!prevAud.paused) prevAud.pause(); }
+  function prevBtn(snd) {
+    const b = h("button", { class: "cl-sp", type: "button", "aria-label": T("Слушать") }, icon("play"));
+    b._sid = snd.id;
+    prevBtns.add(b);
+    b.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (prevId === snd.id && !prevAud.paused) { prevAud.pause(); return; }
+      try {
+        const u = snd.local || await soundSrc(snd, null);
+        if (prevId !== snd.id || !prevAud.getAttribute("src")) { prevId = snd.id; prevAud.src = u; }
+        prevAud.muted = false;
+        await prevAud.play();
+      } catch (x) { toast(errText(x)); }
+      paintPrev();
+    });
+    return b;
+  }
+  const sndDlg = h("dialog", { class: "full cl-snd", "aria-label": T("Звук") });
+  document.body.append(sndDlg);
+  sndDlg.addEventListener("close", stopPrev);
+  async function openSound(id) {
+    let s;
+    try { s = await rpc("sound_get", { p_id: id }); } catch (e) { toast(errText(e)); return; }
+    if (!s) { toast(T("Звук недоступен")); return; }
+    const title = h("h2", {}, s.title);
+    const titleBox = h("div", { class: "cl-snd-t" }, title);
+    if (s.mine) titleBox.append(h("button", { class: "icon-btn", type: "button", "aria-label": T("Переименовать"), onclick: () => {
+      const inp = h("input", { class: "input", maxlength: "80", value: s.title });
+      const ok = h("button", { class: "btn", type: "button" }, T("Сохранить"));
+      ok.addEventListener("click", async () => {
+        const t = inp.value.trim(); if (!t) return;
+        ok.disabled = true;
+        try { const ns = await rpc("sound_rename", { p_id: s.id, p_title: t }); s.title = ns.title; renameEverywhere(s.id, ns.title); rc(titleBox, title); title.textContent = ns.title; toast(T("Название звука изменено")); }
+        catch (e) { ok.disabled = false; toast(errText(e)); }
+      });
+      rc(titleBox, inp, ok);
+      inp.focus();
+    } }, icon("pen")));
+    const grid = h("div", { class: "cl-grid" });
+    const by = s.user ? "@" + s.user.username : "";
+    rc(sndDlg, h("div", { class: "dlg" },
+      h("div", { class: "cl-sr-head" }, h("button", { class: "icon-btn", type: "button", "aria-label": T("Назад"), onclick: () => sndDlg.close() }, icon("back")), h("b", { style: "flex:1" }, T("Звук"))),
+      h("div", { class: "cl-snd-head" },
+        h("div", { class: "cl-snd-art" }, sv("note"), s.ok ? prevBtn(s) : null),
+        h("div", { class: "cl-snd-info" }, titleBox,
+          h("div", { class: "hint" }, by + (by ? " · " : "") + cnum(s.clips) + " " + plural(Number(s.clips) || 0, T("клип"), T("клипа"), T("клипов"))),
+          s.ok ? h("button", { class: "btn", type: "button", onclick: () => { sndDlg.close(); pickVideo(null, s); } }, "🎬 " + T("Использовать звук"))
+            : h("div", { class: "hint" }, T("Звук сейчас недоступен: клип, из которого он взят, удалён или скрыт")))),
+      h("div", { class: "set-label", style: "margin:0" }, T("Клипы с этим звуком")),
+      grid));
+    if (!sndDlg.open) sndDlg.showModal();
+    try {
+      const rows = await rpc("sound_clips", { p_id: s.id, p_before: null, p_limit: 45 }) || [];
+      rc(grid, ...(rows.length ? rows.map((c, i) => tile(c, () => openViewer(rows.slice(), i, null))) : [h("div", { class: "empty-note", style: "grid-column:1/-1" }, T("Пока нет клипов с этим звуком"))]));
+    } catch (e) { rc(grid, h("div", { class: "empty-note", style: "grid-column:1/-1" }, errText(e))); }
+  }
+  function renameEverywhere(sid, title) {
+    for (const p of players) for (const c of p.items) if (c.sound && c.sound.id === sid) { c.sound.title = title; emit(c); }
+    for (const s of document.querySelectorAll(".cl-slide")) if (s._c && s._c.sound && s._c.sound.id === sid) { const m = s.querySelector(".cl-music span"); if (m) m.textContent = musicText(s._c); }
+  }
+  function musicText(c) {
+    const a = c.author || {}, snd = c.sound;
+    if (!snd) return T("Оригинальный звук · ") + (a.display_name || a.username || "");
+    const who = snd.user ? snd.user.display_name || snd.user.username : "";
+    return snd.title + (who ? " · " + who : "");
+  }
+
+  // выбор звука для клипа: популярные, мои, поиск, своя музыка файлом
+  const pickDlg = h("dialog", { class: "cl-sheet cl-pick", "aria-label": T("Выбрать звук") });
+  document.body.append(pickDlg);
+  pickDlg.addEventListener("click", (e) => { if (e.target === pickDlg) pickDlg.close(); });
+  pickDlg.addEventListener("close", stopPrev);
+  const audIn = h("input", { type: "file", accept: "audio/*", hidden: true, id: "clAudioIn" });
+  document.body.append(audIn);
+  function pickSound(cb) {
+    let mine = false, t = 0;
+    const input = h("input", { class: "input", type: "search", placeholder: T("Название звука"), maxlength: "80" });
+    const list = h("div", { class: "cl-coms" });
+    const seg = h("div", { class: "seg", role: "tablist" },
+      h("button", { type: "button", role: "tab", "aria-checked": "true", onclick: (e) => { mine = false; mark(e); load(); } }, T("Популярные")),
+      h("button", { type: "button", role: "tab", "aria-checked": "false", onclick: (e) => { mine = true; mark(e); load(); } }, T("Мои")));
+    function mark(e) { for (const b of seg.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); }
+    const choose = (snd) => { stopPrev(); pickDlg.close(); cb(snd); };
+    function row(snd) {
+      const by = snd.user ? "@" + snd.user.username : "";
+      return h("div", { class: "cl-srow" }, prevBtn(snd),
+        h("div", { class: "cl-srow-t" }, h("b", {}, snd.title), h("span", {}, by + (by ? " · " : "") + cnum(snd.uses) + " " + plural(Number(snd.uses) || 0, T("клип"), T("клипа"), T("клипов")))),
+        h("button", { class: "btn ghost", type: "button", onclick: () => choose(snd) }, T("Выбрать")));
+    }
+    async function load() {
+      rc(list, h("div", { class: "cl-note" }, T("Загружаем…")));
+      try {
+        const rows = await rpc("sounds_list", { p_q: input.value.trim(), p_mine: mine, p_limit: 40 }) || [];
+        rc(list, ...(rows.length ? rows.map(row) : [h("div", { class: "cl-note" }, mine ? T("У вас пока нет звуков. Опубликуйте видео или добавьте свою музыку.") : T("Ничего не нашли"))]));
+      } catch (e) { rc(list, h("div", { class: "cl-note" }, errText(e))); }
+    }
+    input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, 300); });
+    // своя музыка: файл + название
+    const upBox = h("div", { class: "cl-upmus" });
+    const upBtn = h("button", { class: "btn ghost", type: "button", onclick: () => audIn.click() }, "＋ " + T("Своя музыка (файл)"));
+    upBox.append(upBtn);
+    audIn.onchange = async () => {
+      const f = audIn.files && audIn.files[0]; audIn.value = "";
+      if (!f) return;
+      if (f.size > 10 * 1024 * 1024) { toast(T("Файл больше 10 МБ — выберите покороче")); return; }
+      const url = URL.createObjectURL(f);
+      const dur = await new Promise((r) => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => r(isFinite(a.duration) ? a.duration : 0); a.onerror = () => r(-1); setTimeout(() => r(0), 8000); a.src = url; });
+      if (dur < 0) { URL.revokeObjectURL(url); toast(T("Не получилось открыть аудио — попробуйте MP3")); return; }
+      const name = h("input", { class: "input", maxlength: "80", value: (f.name || "").replace(/\.[^.]+$/, "").slice(0, 80) });
+      const local = { id: "local-" + Date.now(), local: url, file: f, title: name.value, dur, kind: "file", ok: true };
+      const add = h("button", { class: "btn", type: "button", onclick: () => { const t2 = name.value.trim(); if (!t2) { name.focus(); return; } local.title = t2; choose(local); } }, T("Добавить"));
+      rc(upBox, h("div", { class: "cl-srow" }, prevBtn(local), h("label", { class: "field", style: "flex:1;margin:0" }, h("span", {}, T("Название музыки")), name), add));
+      name.focus();
+    };
+    rc(pickDlg, 
+      h("div", { class: "cl-sh-head" }, h("h3", {}, T("Выбрать звук")), h("button", { class: "icon-btn", type: "button", "aria-label": T("Закрыть"), onclick: () => pickDlg.close() }, sv("x")), seg),
+      h("div", { style: "padding:10px 14px 0;display:grid;gap:10px" }, input, upBox),
+      list);
+    pickDlg.showModal();
+    load();
+  }
+
+  /* ---------- публикация: видео или фото ---------- */
+  const fileIn = h("input", { type: "file", accept: "video/*", hidden: true, id: "clVideoIn" });
   const camIn = h("input", { type: "file", accept: "video/*", capture: "environment", hidden: true });
-  document.body.append(fileIn, camIn);
+  const photoIn = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true, id: "clPhotoIn" });
+  document.body.append(fileIn, camIn, photoIn);
+  let presetSound = null;
   for (const inp of [fileIn, camIn]) inp.addEventListener("change", () => { const f = inp.files && inp.files[0]; inp.value = ""; if (f) startCompose(f); });
-  function pickVideo(btn) {
+  photoIn.addEventListener("change", () => { const fs = [...(photoIn.files || [])]; photoIn.value = ""; if (fs.length) startPhotos(fs); });
+  function pickVideo(btn, sound) {
     if (serverPaused) { toast(errText("paused")); return; }
-    if (!phoneLayout()) { fileIn.click(); return; }
-    const r = btn.getBoundingClientRect();
-    placeCtx(h("div", { class: "ctx", role: "menu", "aria-label": T("Новый клип") },
-      ctxItem("cam", T("Снять видео"), () => camIn.click()),
-      ctxItem("image", T("Загрузить из галереи"), () => fileIn.click())), Math.max(8, r.left - 180), r.bottom + 6);
+    presetSound = sound || null;
+    const r = btn ? btn.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 2 - 80, bottom: innerHeight / 2 - 80 };
+    const items = [];
+    if (phoneLayout()) items.push(ctxItem("cam", T("Снять видео"), () => camIn.click()));
+    items.push(ctxItem("film", T("Видео из галереи"), () => fileIn.click()));
+    items.push(ctxItem("image", T("Фото (до 20)"), () => photoIn.click()));
+    placeCtx(h("div", { class: "ctx", role: "menu", "aria-label": T("Новый клип") }, ...items), Math.max(8, Math.min(r.left - 180, innerWidth - 240)), r.bottom + 6);
   }
   function meta(file) {
     return new Promise((res) => {
       const v = document.createElement("video");
       v.muted = true; v.playsInline = true; v.preload = "metadata";
       const u = URL.createObjectURL(file);
-      const done = (ok) => { res(ok ? { w: v.videoWidth, h: v.videoHeight, dur: isFinite(v.duration) ? v.duration : 0 } : null); URL.revokeObjectURL(u); };
+      let fin = false;
+      const done = (ok) => { if (fin) return; fin = true; res(ok ? { w: v.videoWidth, h: v.videoHeight, dur: isFinite(v.duration) ? v.duration : 0 } : null); URL.revokeObjectURL(u); };
       v.onloadedmetadata = () => done(!!v.videoWidth);
       v.onerror = () => done(false);
       setTimeout(() => done(false), 15000);
@@ -1113,14 +1449,70 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     const m = await meta(out);
     if (!m) { toast(T("Не получилось открыть видео — попробуйте MP4")); return; }
     if (out.size > 50 * 1024 * 1024) { toast(T("Видео больше 50 МБ — обрежьте его или выберите короче")); return; }
-    composeDlg(out, m);
+    const ps = presetSound; presetSound = null;
+    composeDlg({ kind: "video", file: out, m, sound: ps });
+  }
+  function startPhotos(files) {
+    const imgs = files.filter((f) => /^image\//.test(f.type || "") || /\.(jpe?g|png|webp|heic|gif)$/i.test(f.name || ""));
+    if (!imgs.length) { toast(T("Выберите фото")); return; }
+    if (imgs.length > 20) toast(T("Можно до 20 фото — взяли первые 20"));
+    const ps = presetSound; presetSound = null;
+    composeDlg({ kind: "photos", photos: imgs.slice(0, 20), sound: ps });
   }
   const cdlg = h("dialog", { class: "full cl-compose", "aria-label": T("Новый клип") });
   document.body.append(cdlg);
-  function composeDlg(file, m, edit) {
-    const url = file ? URL.createObjectURL(file) : null;
-    const vid = file ? h("video", { src: url, muted: true, loop: true, playsinline: true, autoplay: true }) : (edit && edit.cover ? h("img", { src: coverUrl(edit.cover), alt: "", style: "width:100%;height:100%;object-fit:contain" }) : null);
-    if (file) vid.muted = true;
+  cdlg.addEventListener("close", () => { stopPrev(); if (cdlg._cleanup) { cdlg._cleanup(); cdlg._cleanup = null; } });
+  function composeDlg(o) {
+    const edit = o.edit || null;
+    const urls_ = [];
+    const mk = (f) => { const u = URL.createObjectURL(f); urls_.push(u); return u; };
+    cdlg._cleanup = () => { for (const u of urls_) URL.revokeObjectURL(u); };
+    // ----- превью -----
+    let vid = null, covR = null, prev, phBox = null;
+    const ph = o.kind === "photos" ? { list: o.photos.map((f) => ({ file: f, url: mk(f) })), sel: 0 } : null;
+    if (edit) prev = h("div", { class: "cl-cp-prev" }, edit.cover ? h("img", { src: coverUrl(edit.cover), alt: "" }) : null);
+    else if (o.kind === "video") {
+      vid = h("video", { src: mk(o.file), muted: true, loop: true, playsinline: true, autoplay: true });
+      vid.muted = true;
+      prev = h("div", { class: "cl-cp-prev" }, vid);
+      const m = o.m;
+      covR = h("input", { type: "range", min: "0", max: String(Math.max(0.1, m.dur || 0.1)), step: "0.05", value: String(Math.min(0.5, (m.dur || 1) / 3)) });
+      covR.addEventListener("input", () => { vid.pause(); vid.currentTime = Number(covR.value); });
+      covR.addEventListener("change", () => setTimeout(() => vid.play().catch(() => {}), 900));
+    } else {
+      const big = h("img", { alt: "" });
+      prev = h("div", { class: "cl-cp-prev" }, big);
+      const strip = h("div", { class: "cl-cp-strip" });
+      const add = h("button", { class: "cl-cp-add", type: "button", "aria-label": T("Добавить фото"), onclick: () => moreIn.click() }, icon("plus"));
+      const moreIn = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+      moreIn.addEventListener("change", () => {
+        const fs = [...(moreIn.files || [])]; moreIn.value = "";
+        for (const f of fs) { if (ph.list.length >= 20) { toast(T("Можно до 20 фото")); break; } ph.list.push({ file: f, url: mk(f) }); }
+        ph.sel = ph.list.length - 1; paintPh();
+      });
+      const tools = h("div", { class: "cl-cp-tools" });
+      phBox = h("div", { style: "display:grid;gap:10px" }, prev, tools, strip, moreIn);
+      const paintPh = () => {
+        const cur = ph.list[ph.sel];
+        big.src = cur ? cur.url : "";
+        rc(strip, ...ph.list.map((x, k) => h("button", { type: "button", class: "cl-cp-th" + (k === ph.sel ? " on" : ""), onclick: () => { ph.sel = k; paintPh(); } }, h("img", { src: x.url, alt: "" }), h("span", {}, String(k + 1)))), ph.list.length < 20 ? add : null);
+        rc(tools, 
+          h("button", { class: "btn ghost", type: "button", onclick: async () => {
+            const it = ph.list[ph.sel]; if (!it) return;
+            const out = await openMediaEditor(it.file, { audio: false, title: T("Фото") + " " + (ph.sel + 1), save: T("Готово") });
+            if (out && out !== it.file) { it.file = out; it.url = mk(out); paintPh(); }
+          } }, icon("pen"), " " + T("Изменить")),
+          h("button", { class: "icon-btn", type: "button", "aria-label": T("Левее"), disabled: ph.sel <= 0 ? true : null, onclick: () => { const k = ph.sel; [ph.list[k - 1], ph.list[k]] = [ph.list[k], ph.list[k - 1]]; ph.sel = k - 1; paintPh(); } }, icon("back")),
+          h("button", { class: "icon-btn flip", type: "button", "aria-label": T("Правее"), disabled: ph.sel >= ph.list.length - 1 ? true : null, onclick: () => { const k = ph.sel; [ph.list[k + 1], ph.list[k]] = [ph.list[k], ph.list[k + 1]]; ph.sel = k + 1; paintPh(); } }, icon("back")),
+          h("button", { class: "icon-btn", type: "button", "aria-label": T("Убрать фото"), onclick: () => {
+            if (ph.list.length <= 1) { toast(T("Нужно хотя бы одно фото")); return; }
+            ph.list.splice(ph.sel, 1); ph.sel = Math.min(ph.sel, ph.list.length - 1); paintPh();
+          } }, icon("trash")),
+          h("span", { class: "hint", style: "margin-left:auto" }, (ph.sel + 1) + " / " + ph.list.length));
+      };
+      paintPh();
+    }
+    // ----- подпись, кто видит, комментарии -----
     const cap = h("textarea", { class: "input", maxlength: "1000", placeholder: T("Опишите клип… #хештеги и @упоминания"), rows: "4" });
     cap.value = edit ? edit.caption || "" : "";
     let vis = edit ? edit.visibility : "all";
@@ -1128,14 +1520,26 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       h("button", { type: "button", role: "tab", "aria-checked": String(k === vis), onclick: (e) => { vis = k; for (const b of visSeg.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); } }, t)));
     const comT = h("input", { type: "checkbox" });
     comT.checked = edit ? !!edit.allow_comments : true;
-    const covR = h("input", { type: "range", min: "0", max: String(Math.max(0.1, (m && m.dur) || 0.1)), step: "0.05", value: String(Math.min(0.5, ((m && m.dur) || 1) / 3)) });
-    covR.addEventListener("input", () => { if (vid && vid.tagName === "VIDEO") { vid.pause(); vid.currentTime = Number(covR.value); } });
-    covR.addEventListener("change", () => { if (vid && vid.tagName === "VIDEO") setTimeout(() => vid.play().catch(() => {}), 900); });
-    const bar = h("div", { class: "cl-prog-bar", hidden: true }, h("i"));
+    // ----- звук -----
+    let snd = o.sound || null;
+    const sRow = h("div", { class: "cl-cp-snd" });
+    const sTitle = h("input", { class: "input", maxlength: "80", placeholder: T("Оригинальный звук") });
+    const nameField = h("label", { class: "field" }, h("span", {}, T("Название звука")), sTitle,
+      h("span", { class: "hint" }, T("Другие смогут найти ваш звук по названию и снять с ним свой клип")));
+    function paintSnd() {
+      const label = snd ? snd.title : o.kind === "video" ? (sTitle.value.trim() || T("Оригинальный звук")) : T("Без звука");
+      const sub = snd ? (snd.local ? T("Ваша музыка — загрузится вместе с клипом") : snd.user ? "@" + snd.user.username : "") : o.kind === "video" ? T("Звук из вашего видео") : T("Добавьте музыку — фото будут листаться под неё");
+      rc(sRow, 
+        h("span", { class: "cl-cp-sndic" }, sv("note")),
+        h("div", { class: "cl-srow-t" }, h("b", {}, label), h("span", {}, sub)),
+        snd ? prevBtn(snd) : null,
+        h("button", { class: "btn ghost", type: "button", onclick: () => pickSound((x) => { snd = x; paintSnd(); }) }, snd ? T("Сменить") : T("Выбрать звук")),
+        snd ? h("button", { class: "icon-btn", type: "button", "aria-label": T("Убрать звук"), onclick: () => { stopPrev(); snd = null; paintSnd(); } }, sv("x")) : null);
+      nameField.hidden = !(o.kind === "video" && !snd);
+    }
+    sTitle.addEventListener("input", () => { const b = sRow.querySelector(".cl-srow-t b"); if (b && !snd) b.textContent = sTitle.value.trim() || T("Оригинальный звук"); });
     const status = h("div", { class: "hint" });
     const pub = h("button", { class: "btn", type: "button" }, edit ? T("Сохранить") : T("Опубликовать"));
-    const close = () => { cdlg.close(); };
-    cdlg.addEventListener("close", function once() { cdlg.removeEventListener("close", once); if (url) URL.revokeObjectURL(url); }, { once: true });
     pub.addEventListener("click", async () => {
       if (pub._busy) return;
       pub._busy = true; pub.disabled = true;
@@ -1143,34 +1547,44 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
         if (edit) {
           const c = await rpc("clip_update", { p_clip: edit.id, p_caption: cap.value, p_visibility: vis, p_comments: comT.checked });
           Object.assign(edit, { caption: c.caption, visibility: c.visibility, allow_comments: c.allow_comments });
-          for (const p of players) for (const s of p.root.querySelectorAll(".cl-slide")) if (s._c && s._c.id === edit.id) { const cp = s.querySelector(".cl-cap"); if (cp) cp.replaceChildren(...rich(edit.caption, openSearch)); }
+          for (const p of players) for (const s of p.root.querySelectorAll(".cl-slide")) if (s._c && s._c.id === edit.id) { const cp = s.querySelector(".cl-cap"); if (cp) rc(cp, ...rich(edit.caption, openSearch)); }
           toast(T("Сохранено"));
-          close();
+          cdlg.close();
           return;
         }
-        await publish(file, m, { caption: cap.value, vis, comments: comT.checked, coverAt: Number(covR.value), vid, bar, status });
-        toast(T("Клип опубликован!"));
-        close();
-        if (profileCtx) profileCtx.reload();
-      } catch (e) {
-        status.textContent = errText(e);
-        bar.hidden = true;
-      } finally { pub._busy = false; pub.disabled = false; }
+        const job = { kind: o.kind, caption: cap.value, vis, comments: comT.checked, sound: snd, soundTitle: o.kind === "video" && !snd ? sTitle.value.trim() : null };
+        if (o.kind === "video") {
+          status.textContent = T("Готовим обложку…");
+          job.file = o.file; job.m = o.m;
+          job.coverBlob = await grabCover(vid, Number(covR.value)).catch(() => null);
+        } else {
+          job.photos = ph.list.map((x) => x.file);
+        }
+        job.thumb = job.coverBlob ? URL.createObjectURL(job.coverBlob) : job.photos ? URL.createObjectURL(job.photos[0]) : null;
+        cdlg.close();
+        runJob(job);
+      } catch (e) { status.textContent = errText(e); }
+      finally { pub._busy = false; pub.disabled = false; }
     });
-    const prev = h("div", { class: "cl-cp-prev" }, vid);
-    cdlg.replaceChildren(h("div", { class: "dlg" },
-      h("div", { class: "cl-cp-head" }, h("button", { class: "icon-btn", type: "button", "aria-label": T("Назад"), onclick: close }, icon("back")), h("h2", {}, edit ? T("Изменить клип") : T("Новый клип")), h("span", { style: "width:40px" })),
+    paintSnd();
+    rc(cdlg, h("div", { class: "dlg" },
+      h("div", { class: "cl-cp-head" }, h("button", { class: "icon-btn", type: "button", "aria-label": T("Назад"), onclick: () => cdlg.close() }, icon("back")),
+        h("h2", {}, edit ? T("Изменить клип") : o.kind === "photos" ? T("Фото-клип") : T("Новый клип")), h("span", { style: "width:40px" })),
       h("div", { class: "cl-cp-body" },
-        h("div", { style: "display:grid;gap:10px" }, prev, file ? h("label", { class: "cl-cp-cover" }, h("span", { class: "set-label", style: "margin:0" }, T("Обложка — выберите кадр")), covR) : null),
+        h("div", { style: "display:grid;gap:10px;align-content:start" }, phBox || prev,
+          covR ? h("label", { class: "cl-cp-cover" }, h("span", { class: "set-label", style: "margin:0" }, T("Обложка — выберите кадр")), covR) : null),
         h("div", { class: "cl-cp-form" },
           h("label", { class: "field" }, h("span", {}, T("Описание")), cap),
+          edit ? null : h("div", { class: "set-label", style: "margin:0" }, T("Звук")),
+          edit ? null : sRow,
+          edit ? null : nameField,
           h("div", { class: "set-label", style: "margin:0" }, T("Кто может смотреть")), visSeg,
           h("label", { class: "toggle" }, h("span", {}, T("Разрешить комментарии")), comT),
-          file ? h("div", { class: "hint" }, T("Клип увидят в ленте «Для вас». Не публикуйте чужие видео и то, что нарушает правила Mestario.")) : null,
-          bar, status, h("div", { class: "actions" }, pub)))));
+          edit ? null : h("div", { class: "hint" }, T("Клип увидят в ленте «Для вас». Не публикуйте чужие видео и то, что нарушает правила Mestario.")),
+          status, h("div", { class: "actions" }, pub)))));
     if (!cdlg.open) cdlg.showModal();
   }
-  function openEdit(c) { composeDlg(null, null, c); }
+  function openEdit(c) { composeDlg({ kind: c.kind, edit: c }); }
   async function grabCover(vid, at) {
     if (!vid || vid.tagName !== "VIDEO") return null;
     vid.pause();
@@ -1178,9 +1592,22 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
     const W = 540, Hh = Math.round(W * (vid.videoHeight / Math.max(1, vid.videoWidth)));
     const cv = document.createElement("canvas"); cv.width = W; cv.height = Math.min(Hh, 1400);
     cv.getContext("2d").drawImage(vid, 0, 0, cv.width, cv.height);
-    let b = await new Promise((r) => cv.toBlob(r, "image/webp", 0.8));
-    if (!b || b.type !== "image/webp" || b.size > 500 * 1024) b = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.8));
+    return toBlobSmall(cv, 500 * 1024);
+  }
+  async function toBlobSmall(cv, max) {
+    let b = await new Promise((r) => cv.toBlob(r, "image/webp", 0.82));
+    if (!b || b.type !== "image/webp" || b.size > max) b = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.82));
     return b;
+  }
+  // фото для клипа: до 1600 px по длинной стороне, WebP (или JPEG, где WebP не умеют)
+  async function toImg(file, max) {
+    const img = new Image(); const url = URL.createObjectURL(file); img.src = url;
+    try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error("bad image"); }
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(img.naturalWidth * k)); cv.height = Math.max(1, Math.round(img.naturalHeight * k));
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    return { blob: await toBlobSmall(cv, 4.5 * 1024 * 1024), w: cv.width, h: cv.height, cv };
   }
   function putFile(url, file, onProg) {
     return new Promise((res, rej) => {
@@ -1197,39 +1624,122 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       x.send(fd);
     });
   }
-  async function publish(file, m, o) {
+
+  /* ---------- загрузка в фоне: карточка «Публикуется… 45 %» ---------- */
+  const upCard = h("div", { class: "cl-up", hidden: true, role: "status", "aria-live": "polite" });
+  document.body.append(upCard);
+  let upJob = null;
+  addEventListener("beforeunload", (e) => { if (upJob && upJob.state === "run") { e.preventDefault(); e.returnValue = ""; } });
+  function paintCard() {
+    const j = upJob;
+    if (!j) { upCard.hidden = true; return; }
+    upCard.hidden = false;
+    const pct = Math.round((j.prog || 0) * 100);
+    const ring = h("span", { class: "cl-ring", style: "--p:" + pct });
+    ring.append(j.state === "done" ? icon("check1") : j.state === "err" ? icon("warn") : h("b", {}, pct + "%"));
+    upCard.className = "cl-up " + j.state;
+    rc(upCard, 
+      h("span", { class: "cl-up-th" }, j.thumb ? h("img", { src: j.thumb, alt: "" }) : null),
+      h("span", { class: "cl-up-tx" },
+        h("b", {}, j.state === "done" ? T("Клип опубликован") : j.state === "err" ? T("Не удалось опубликовать") : T("Публикуется…")),
+        h("span", {}, j.state === "done" ? T("Нажмите, чтобы посмотреть") : j.state === "err" ? j.err : j.step || "")),
+      j.state === "err" ? h("button", { class: "btn", type: "button", onclick: (e) => { e.stopPropagation(); runJob(j); } }, T("Повторить")) : ring,
+      j.state !== "run" ? h("button", { class: "icon-btn", type: "button", "aria-label": T("Закрыть"), onclick: (e) => { e.stopPropagation(); dropJob(j); } }, sv("x")) : null);
+  }
+  upCard.addEventListener("click", () => { const j = upJob; if (j && j.state === "done" && j.clip) { dropJob(j); openViewer([j.clip], 0, null); } });
+  function dropJob(j) {
+    if (j.state === "err") {   // бросили неудачную публикацию — убираем загруженные файлы
+      if (j.path) sb.storage.from("clips").remove([j.path]).then(() => {}, () => {});
+      if (j.paths && j.paths.length) sb.storage.from("clip_photos").remove(j.paths).then(() => {}, () => {});
+      if (j.coverPath) sb.storage.from("clip_covers").remove([j.coverPath]).then(() => {}, () => {});
+    }
+    if (j.thumb) URL.revokeObjectURL(j.thumb);
+    clearTimeout(j.hideT);
+    if (upJob === j) upJob = null;
+    paintCard();
+  }
+  async function runJob(j) {
+    if (upJob && upJob !== j && upJob.state === "run") { toast(T("Дождитесь, пока загрузится прошлый клип")); return; }
+    upJob = j; j.state = "run"; j.err = ""; j.prog = j.prog || 0;
+    const step = (t, p) => { j.step = t; if (p != null) j.prog = p; paintCard(); };
     const uid = me();
-    const type = /webm/.test(file.type) ? "video/webm" : /quicktime/.test(file.type) ? "video/quicktime" : "video/mp4";
-    const ext = type === "video/webm" ? "webm" : type === "video/quicktime" ? "mov" : "mp4";
-    const path = uid + "/" + randomId() + "." + ext;
-    const body = file.type === type ? file : new File([file], "clip." + ext, { type });
-    o.bar.hidden = false;
-    const setP = (f) => { o.bar.firstChild.style.width = Math.round(f * 100) + "%"; o.status.textContent = T("Загружаем видео… ") + Math.round(f * 100) + "%"; };
-    setP(0);
-    // обложка — кадр, который выбрали
-    let cover = null;
+    step(T("Готовим…"), j.prog);
     try {
-      const cb = await grabCover(o.vid, o.coverAt);
-      if (cb) {
-        const cp = uid + "/" + randomId() + (cb.type === "image/webp" ? ".webp" : ".jpg");
-        const up = await sb.storage.from("clip_covers").upload(cp, cb, { contentType: cb.type, cacheControl: "31536000" });
-        if (!up.error) cover = cp;
+      // 1. своя музыка — сначала в хранилище и в список звуков
+      if (j.sound && j.sound.local) {
+        step(T("Загружаем музыку…"));
+        const f = j.sound.file;
+        const ext = ((/\.([a-z0-9]{2,5})$/i.exec(f.name || "") || [])[1] || "mp3").toLowerCase();
+        const sp = uid + "/" + randomId() + "." + ext;
+        const up = await sb.storage.from("clip_sounds").upload(sp, f, { contentType: f.type || "audio/mpeg", cacheControl: "31536000" });
+        if (up.error) throw up.error;
+        const local = j.sound;
+        j.sound = await rpc("sound_create", { p_path: sp, p_title: local.title, p_dur: Math.round((local.dur || 0) * 10) / 10 });
+        URL.revokeObjectURL(local.local);
       }
-    } catch (e) {}
-    const su = await sb.storage.from("clips").createSignedUploadUrl(path);
-    if (su.error || !su.data) {
-      if (/paused|security|row-level/i.test(String(su.error && su.error.message))) throw new Error("paused");
-      const up = await sb.storage.from("clips").upload(path, body, { contentType: type, cacheControl: "31536000" });
-      if (up.error) throw up.error;
-    } else await putFile(su.data.signedUrl, body, setP);
-    setP(1);
-    o.status.textContent = T("Публикуем…");
-    try {
-      return await rpc("clip_create", { p_path: path, p_cover: cover, p_caption: o.caption, p_w: m.w, p_h: m.h, p_dur: Math.round(m.dur * 100) / 100, p_visibility: o.vis, p_comments: o.comments });
+      const soundId = j.sound ? j.sound.id : null;
+      let clip;
+      if (j.kind === "video") {
+        if (j.coverBlob && !j.coverPath) {
+          const cp = uid + "/" + randomId() + (j.coverBlob.type === "image/webp" ? ".webp" : ".jpg");
+          const up = await sb.storage.from("clip_covers").upload(cp, j.coverBlob, { contentType: j.coverBlob.type, cacheControl: "31536000" });
+          if (!up.error) j.coverPath = cp;
+        }
+        if (!j.path) {
+          const file = j.file;
+          const type = /webm/.test(file.type) ? "video/webm" : /quicktime/.test(file.type) ? "video/quicktime" : "video/mp4";
+          const ext = type === "video/webm" ? "webm" : type === "video/quicktime" ? "mov" : "mp4";
+          const path = uid + "/" + randomId() + "." + ext;
+          const body = file.type === type ? file : new File([file], "clip." + ext, { type });
+          const setP = (f) => step(T("Загружаем видео… ") + Math.round(f * 100) + "%", 0.03 + f * 0.92);
+          setP(0);
+          const su = await sb.storage.from("clips").createSignedUploadUrl(path);
+          if (su.error || !su.data) {
+            if (/security|row-level/i.test(String(su.error && su.error.message))) throw new Error("paused");
+            const up = await sb.storage.from("clips").upload(path, body, { contentType: type, cacheControl: "31536000" });
+            if (up.error) throw up.error;
+          } else await putFile(su.data.signedUrl, body, setP);
+          j.path = path;
+        }
+        step(T("Публикуем…"), 0.97);
+        clip = await rpc("clip_create", { p_path: j.path, p_cover: j.coverPath || null, p_caption: j.caption, p_w: j.m.w, p_h: j.m.h, p_dur: Math.round(j.m.dur * 100) / 100,
+          p_visibility: j.vis, p_comments: j.comments, p_kind: "video", p_photos: null, p_sound_id: soundId, p_sound_title: j.soundTitle || null });
+      } else {
+        j.paths = j.paths || [];
+        const n = j.photos.length;
+        for (let k = j.paths.length; k < n; k++) {
+          step(T("Загружаем фото ") + (k + 1) + " / " + n, 0.03 + (k / n) * 0.9);
+          const im = await toImg(j.photos[k], 1600);
+          if (k === 0) {
+            j.dims = { w: im.w, h: im.h };
+            if (!j.coverPath) {
+              const cv = document.createElement("canvas"), sc = Math.min(1, 540 / im.w);
+              cv.width = Math.round(im.w * sc); cv.height = Math.round(im.h * sc);
+              cv.getContext("2d").drawImage(im.cv, 0, 0, cv.width, cv.height);
+              const cb = await toBlobSmall(cv, 500 * 1024);
+              const cp = uid + "/" + randomId() + (cb.type === "image/webp" ? ".webp" : ".jpg");
+              const up = await sb.storage.from("clip_covers").upload(cp, cb, { contentType: cb.type, cacheControl: "31536000" });
+              if (!up.error) j.coverPath = cp;
+            }
+          }
+          const p = uid + "/" + randomId() + (im.blob.type === "image/webp" ? ".webp" : ".jpg");
+          const up = await sb.storage.from("clip_photos").upload(p, im.blob, { contentType: im.blob.type, cacheControl: "31536000" });
+          if (up.error) throw up.error;
+          j.paths.push(p);
+        }
+        step(T("Публикуем…"), 0.97);
+        const d = j.dims || { w: 1080, h: 1350 };
+        clip = await rpc("clip_create", { p_path: null, p_cover: j.coverPath || null, p_caption: j.caption, p_w: d.w, p_h: d.h, p_dur: 0,
+          p_visibility: j.vis, p_comments: j.comments, p_kind: "photos", p_photos: j.paths, p_sound_id: soundId, p_sound_title: null });
+      }
+      j.clip = clip; j.state = "done"; j.prog = 1;
+      paintCard();
+      if (profileCtx) profileCtx.reload();
+      j.hideT = setTimeout(() => { if (upJob === j) dropJob(j); }, 7000);
     } catch (e) {
-      sb.storage.from("clips").remove([path]).then(() => {}, () => {});
-      if (cover) sb.storage.from("clip_covers").remove([cover]).then(() => {}, () => {});
-      throw e;
+      console.error("clip upload", e);
+      j.state = "err"; j.err = /bad image/.test(String(e && e.message)) ? T("Одно из фото не открылось — уберите его") : errText(e);
+      paintCard();
     }
   }
 
@@ -1252,7 +1762,7 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
       if (!s) return;
       setPaused(!!s.paused);
       const f = s.limit ? Math.min(1, s.served / s.limit) : 0;
-      pane.replaceChildren(
+      rc(pane, 
         h("div", { class: "hint" }, T("Трафик видео Клипов считается при каждом просмотре. На 80 % админам приходит предупреждение, на 100 % Клипы встают на паузу — смотреть и публиковать нельзя, пока вы не решите здесь. Чаты и файлы в этот счётчик не входят.")),
         h("div", { class: "cl-meter" + (f >= 1 ? " full" : f >= 0.8 ? " hot" : "") }, h("i", { style: "width:" + Math.round(f * 100) + "%" })),
         h("div", { class: "cl-kv" },
@@ -1269,16 +1779,16 @@ dialog.cl-view .cl-prog { bottom: calc(4px + env(safe-area-inset-bottom, 0px)); 
             : h("button", { class: "btn ghost danger", type: "button", onclick: () => act("pause", T("Поставить Клипы на паузу для всех?")) }, T("Поставить на паузу"))));
     }
     async function load() {
-      pane.replaceChildren(h("div", { class: "hint" }, T("Загружаем…")));
-      try { paint(await rpc("clips_admin_stats")); } catch (e) { pane.replaceChildren(h("div", { class: "hint" }, errText(e))); }
+      rc(pane, h("div", { class: "hint" }, T("Загружаем…")));
+      try { paint(await rpc("clips_admin_stats")); } catch (e) { rc(pane, h("div", { class: "hint" }, errText(e))); }
     }
     tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b && b.dataset.tab === "clips") load(); });
   })();
 
   window.MClips = {
     open: onOpen, close: onClose, isOpen: () => !pg.hidden,
-    openClip, profilePane, openViewer,
-    refreshMe: () => myAv.replaceChildren(avOf(state.profile, "sm")),
+    openClip, profilePane, openViewer, openSound,
+    refreshMe: () => rc(myAv, avOf(state.profile, "sm")),
   };
   // если вкладку открыли, пока файл грузился
   if (!pg.hidden) onOpen();
