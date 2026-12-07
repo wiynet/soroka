@@ -449,14 +449,18 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
   /* ---------- плеер: вертикальная лента со свайпами ---------- */
   // opts: { root, items, start, more: async () => [клипы] | null, canPlay: () => bool, top: узел шапки, empty: () => узел, onEmptyMore }
   function makePlayer(opts) {
-    const P = { items: [], slides: [], idx: -1, loading: false, done: !opts.more, upaused: false, destroyed: false };
+    const P = { items: [], slides: [], idx: -1, loading: false, done: !opts.more, oLoading: null, oDone: !opts.older, upaused: false, destroyed: false };
     const root = h("div", { class: "cl-player" });
     const feed = h("div", { class: "cl-feed" });
     root.append(feed);
     if (opts.top) root.append(opts.top);
     const muteBtn = h("button", { class: "cl-mute", type: "button", hidden: true, onclick: (e) => { e.stopPropagation(); soundOn = true; applySound(); } }, sv("mute"), T("Включить звук"));
     root.append(muteBtn);
-    const navUp = h("button", { class: "cl-ib", type: "button", "aria-label": T("Предыдущий"), onclick: () => go(P.idx - 1) }, sv("up"));
+    const navUp = h("button", { class: "cl-ib", type: "button", "aria-label": T("Предыдущий"), onclick: () => {
+      if (P.idx < 0) go(P.items.length - 1);
+      else if (P.idx === 0) loadOlder().then(() => go(P.idx - 1));
+      else go(P.idx - 1);
+    } }, sv("up"));
     const navDn = h("button", { class: "cl-ib", type: "button", "aria-label": T("Следующий"), onclick: () => go(P.idx + 1) }, sv("down"));
     root.append(h("div", { class: "cl-nav" }, navUp, navDn));
     opts.root.append(root);
@@ -523,6 +527,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       if (c.visibility === "followers") tags.push(h("span", { class: "cl-tag" }, T("Для подписчиков")));
       if (c.visibility === "me") tags.push(h("span", { class: "cl-tag" }, T("Только я")));
       if (c.hidden) tags.push(h("span", { class: "cl-tag" }, T("Скрыт из ленты")));
+      if (c.seen_at) tags.push(h("span", { class: "cl-tag" }, T("Вы уже смотрели")));
       stage.append(h("div", { class: "cl-meta" },
         h("button", { class: "cl-name", type: "button", onclick: (e) => { e.stopPropagation(); openAuthor(a); } }, "@" + (a.username || ""), tickFor(a), h("span", { class: "cl-when" }, "· " + ago(c.created_at))),
         tags.length ? h("div", { class: "cl-tags" }, ...tags) : null,
@@ -583,7 +588,8 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     }
     function showEnd() {
       if (feed.querySelector(".cl-slide.end") || !P.items.length) return;
-      feed.append(h("div", { class: "cl-slide end" }, h("b", {}, T("Вы всё посмотрели")), h("div", {}, T("Загляните позже — появятся новые клипы"))));
+      feed.append(h("div", { class: "cl-slide end" }, h("b", {}, T("Вы всё посмотрели")), h("div", {}, T("Загляните позже — появятся новые клипы")),
+        P.items.some((x) => x.seen_at) || (opts.older && !P.oDone) ? h("div", { style: "opacity:.75" }, "↑ " + T("Листайте вверх — там клипы, которые вы уже смотрели")) : null));
     }
     async function loadMore() {
       if (P.loading || P.done || !opts.more) return;
@@ -596,8 +602,48 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       } catch (e) {
         if (/paused/.test(String(e && e.message))) setPaused(true);
       } finally { P.loading = false; }
+      if (P.destroyed) return;
+      // новых нет, но есть просмотренные: «Вы всё посмотрели», а история — выше, если листать вверх
+      if (!P.items.length && P.done && opts.older && !P.oDone) {
+        await loadOlder();
+        if (P.items.length) { showEnd(); const e = feed.querySelector(".cl-slide.end"); if (e) feed.scrollTop = e.offsetTop; paintNav(); return; }
+      }
       if (!P.items.length && opts.empty) { rc(feed, ); root.querySelector(".cl-empty") || root.append(opts.empty()); }
       if (P.idx < 0 && P.items.length) setActive(0);
+    }
+    // уже просмотренные клипы — над лентой (сначала самый свежий просмотр); показываем, только когда листают вверх
+    function loadOlder() {
+      if (P.oLoading) return P.oLoading;
+      if (P.oDone || !opts.older || P.destroyed) return Promise.resolve();
+      P.oLoading = (async () => {
+        try {
+          for (let tries = 0; tries < 3; tries++) {
+            const list = await opts.older(P.items);
+            if (P.destroyed) return;
+            if (!list || !list.length) { P.oDone = true; return; }
+            const fresh = list.filter((c) => !P.items.some((x) => x.id === c.id));
+            if (fresh.length) { prepend(fresh); return; }
+          }
+        } catch (e) {
+          if (/paused/.test(String(e && e.message))) setPaused(true);
+        } finally { P.oLoading = null; }
+      })();
+      return P.oLoading;
+    }
+    function prepend(list) {
+      const rev = list.slice().reverse(), k = rev.length;
+      const anchor = P.slides[Math.max(P.idx, 0)] || feed.querySelector(".cl-slide.end");
+      const off = anchor ? anchor.offsetTop - feed.scrollTop : 0;
+      const nodes = rev.map(build);
+      const first = P.slides[0] || feed.querySelector(".cl-slide.end");
+      for (const n of nodes) { if (first) feed.insertBefore(n, first); else feed.append(n); }
+      P.items.unshift(...rev); P.slides.unshift(...nodes);
+      if (P.idx >= 0) P.idx += k;
+      for (const v of pool) if (v._i >= 0) v._i += k;
+      if (anchor) feed.scrollTop = anchor.offsetTop - off;
+      for (const n of nodes) io.observe(n);
+      if (P.idx > 0) prepare(P.idx - 1, false);
+      paintNav();
     }
 
     /* --- видео --- */
@@ -609,7 +655,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
         if (serverPaused && !isAdm() && c.user_id !== me()) return null;
         if (!force && i < P.idx) return null;
         if (i === P.idx) { const im = s.querySelector(".cl-phi img"); if (!im || !im.complete) s.classList.add("wait"); }
-        try { await ticket(c); } catch (e) { if (i === P.idx) slideErr(s, errText(e)); return null; }
+        try { await ticket(c); } catch (e) { if (P.items[P.idx] === c) slideErr(s, errText(e)); return null; }
         return "photos";
       }
       let v = videoAt(i);
@@ -628,13 +674,13 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       if (i === P.idx) s.classList.add("wait");
       try {
         const u = await srcOf(c);
-        if (v._i !== i || P.destroyed) return null;
+        if (v._i !== P.items.indexOf(c) || P.destroyed) return null;
         v._cid = c.id;
         v.muted = !soundOn;
         v.src = u;
         return v;
       } catch (e) {
-        if (i === P.idx) slideErr(s, errText(e));
+        if (P.items[P.idx] === c) slideErr(s, errText(e));
         return null;
       }
     }
@@ -745,14 +791,16 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       P.idx = i; P.upaused = false;
       W = { id: P.items[i].id, secs: 0, lastT: null, done: false, loops: 0 };
       muteBtn.hidden = soundOn;
+      const ci = P.items[i];
       prepare(i, true).then((v) => {
-        if (!v || P.idx !== i) return;
+        if (!v || P.items[P.idx] !== ci) return;
         if (v !== "photos") try { if (v.currentTime > 0.3) v.currentTime = 0; } catch (e) {}
         playCur();
       });
       if (i + 1 < P.items.length) prepare(i + 1, true);
       if (i > 0) prepare(i - 1, false);
       if (i >= P.items.length - 3) loadMore();
+      if (i <= 2) loadOlder();
       paintNav();
     }
     function go(i) {
@@ -761,7 +809,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       const s = P.slides[i];
       feed.scrollTo({ top: s.offsetTop, behavior: motionOK() ? "smooth" : "auto" });
     }
-    function paintNav() { navUp.disabled = P.idx <= 0; navDn.disabled = P.idx >= P.items.length - 1 && P.done; }
+    function paintNav() { navUp.disabled = P.idx < 0 ? !P.items.length : P.idx === 0 && P.oDone; navDn.disabled = P.idx >= P.items.length - 1 && P.done; }
     P.go = (d) => go(P.idx + d);
 
     /* --- касания: один — пауза, два — лайк --- */
@@ -1116,6 +1164,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     if (main) main.destroy();
     rc(host, );
     const m = mode;
+    let hcur = null;
     main = makePlayer({
       root: host, top,
       canPlay: () => pg.open && !blockingDialog(null),
@@ -1123,6 +1172,11 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       more: async () => {
         const list = await rpc("clips_feed", { p_mode: m, p_seen: [...seen[m]].slice(-400), p_limit: 8 }) || [];
         for (const c of list) seen[m].add(c.id);
+        return list;
+      },
+      older: async () => {
+        const list = await rpc("clips_history", { p_mode: m, p_before: hcur ? hcur.at : null, p_before_id: hcur ? hcur.id : null, p_limit: 10 }) || [];
+        if (list.length) { const l = list[list.length - 1]; hcur = { at: l.seen_at, id: l.id }; }
         return list;
       },
     });
