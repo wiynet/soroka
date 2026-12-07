@@ -3654,7 +3654,7 @@ if (location.protocol === "http:" && location.hostname !== "localhost" && locati
    строка, которой в словаре нет, показывается по-русски. */
 window.SOROKA_EN = window.SOROKA_EN || {};
 /* английский словарь (около 110 КБ) нужен только при английском интерфейсе: русским он не скачивается */
-if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=5f23b024"><\/script>');
+if (window.SOROKA_LANG === "en") document.write('<script src="en.js?v=cfc5f99e"><\/script>');
 window.T = function (text) {
   if (window.SOROKA_LANG !== "en") return text;
   var v = window.SOROKA_EN[text];
@@ -5843,9 +5843,11 @@ void main() {
     <div class="seg" id="uTabs" role="tablist" style="align-self:stretch">
       <button type="button" role="tab" data-ut="stories" aria-checked="true" id="uTabStories">Истории</button>
       <button type="button" role="tab" data-ut="gifts" aria-checked="false" id="uTabGifts">Подарки</button>
+      <button type="button" role="tab" data-ut="clips" aria-checked="false" id="uTabClips">Клипы</button>
     </div>
     <div id="uPaneStories" style="align-self:stretch"><div class="story-grid" id="uStories"></div></div>
     <div id="uPaneGifts" style="align-self:stretch" hidden><div class="gift-grid" id="uGifts"></div></div>
+    <div id="uPaneClips" style="align-self:stretch" hidden></div>
   </div>
 </dialog>
 
@@ -12873,10 +12875,13 @@ $("uDelRow").addEventListener("click", (e) => {
     ctxItem("trash", T("Удалить у обоих"), () => { $("dlgUser").close(); askChatDel(dc, "both"); }, true)), r.left + 40, r.top - 90);
 });
 function showUserTab(name) {
-  if (name !== "gifts") name = "stories";
+  if (name !== "gifts" && !(name === "clips" && window.MClips)) name = "stories";
   for (const b of $("uTabs").children) b.setAttribute("aria-checked", String(b.dataset.ut === name));
   $("uPaneStories").hidden = name !== "stories";
   $("uPaneGifts").hidden = name !== "gifts";
+  $("uPaneClips").hidden = name !== "clips";
+  // клипы человека: подписчики, подписка и сетка роликов (clips.js)
+  if (name === "clips" && viewed) MClips.profilePane(viewed, $("uPaneClips"));
 }
 /* ---------- истории (публикации в профиле) ---------- */
 let userStories = [], userStoriesOf = null, svList = [], svIdx = 0, svTimer = 0, svOwner = null, storyBlob = null, svDelArmed = false;
@@ -14648,7 +14653,7 @@ function parkList(smooth) {
   pg.close = () => { if (pg.hidden) return; pg.hidden = true; side.classList.remove("in-settings"); paintTabs(); };
   Object.defineProperty(pg, "open", { get: () => !pg.hidden });
 })();
-// «Клипы» — тоже страница на месте списка чатов (пока «Coming soon»)
+// «Клипы» — тоже страница на месте списка чатов; саму ленту рисует clips.js (пока он грузится — заставка)
 (function () {
   const pg = $("pgClips"), side = document.querySelector(".sidebar");
   pg.showModal = () => { pg.hidden = false; side.classList.add("in-clips"); flash($("clipsSoon"), 500, "enter"); };
@@ -19866,7 +19871,8 @@ function meClose(result) {
   s.resolve(result);
 }
 // открыть редактор; вернёт новый файл, исходный (если ничего не меняли) или null (отмена)
-// opts: { fixed: соотношение сторон (3 для баннера), out: [W, H], maxDur: сек, audio: true/false, title, save }
+// opts: { fixed: соотношение сторон (3 для баннера), out: [W, H], maxDur: сек, audio: true/false, title, save,
+//         force: пережать видео, даже если ничего не меняли (Клипы), bitrate: бит/с записи }
 async function openMediaEditor(file, opts) {
   opts = opts || {};
   if (me_) return null;
@@ -19885,7 +19891,7 @@ async function openMediaEditor(file, opts) {
   return new Promise((resolve) => {
     me_ = { file, url, media, isVid, mw, mh, dur, rot: 0, aspect: "orig", fixed: opts.fixed || 0, out: opts.out || null, zoom: 1, cx: mw / 2, cy: mh / 2,
       strokes: [], color: "#ff3b30", size: 0.012, tool: opts.maxDur && dur > opts.maxDur ? "time" : "crop", t0: 0, t1: opts.maxDur ? Math.min(dur, opts.maxDur) : dur,
-      maxDur: opts.maxDur || 0, audio: opts.audio !== false, dirty: !!opts.fixed || (!!opts.maxDur && dur > opts.maxDur), resolve };
+      maxDur: opts.maxDur || 0, audio: opts.audio !== false, dirty: !!opts.fixed || !!opts.force || (!!opts.maxDur && dur > opts.maxDur), bitrate: opts.bitrate || 0, resolve };
     meClamp();
     $("meTitle").textContent = opts.title || T("Изменить");
     $("meSave").textContent = opts.save || T("Готово");
@@ -19928,7 +19934,7 @@ async function meExport() {
     } catch (e) {}
   }
   const chunks = [];
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: s.out ? 2500000 : 3000000 });
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: s.bitrate || (s.out ? 2500000 : 3000000) });
   rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
   const done = new Promise((r) => { rec.onstop = r; });
   s.media.pause();
@@ -21813,12 +21819,12 @@ $("maReport").addEventListener("click", () => {
 // админка: открытые жалобы
 async function loadReports() {
   const box = $("adReports");
-  const { data, error } = await sb.from("reports").select("id,kind,reason,comment,snapshot,target_chat,target_message,created_at,reporter:profiles!reports_reporter_id_fkey(" + PF + "),target:profiles!reports_target_user_fkey(" + PF + ")").eq("status", "open").order("id").limit(100);
+  const { data, error } = await sb.from("reports").select("id,kind,reason,comment,snapshot,target_chat,target_message,target_clip,created_at,reporter:profiles!reports_reporter_id_fkey(" + PF + "),target:profiles!reports_target_user_fkey(" + PF + ")").eq("status", "open").order("id").limit(100);
   const rows = Array.isArray(data) ? data : [];
   state.openReports = rows.length; paintTicketCount();
   const who = (u, fallback) => u ? h("button", { class: "link", type: "button", onclick: () => { $("dlgAdmin").close(); showUser(u); } }, u.display_name + " · @" + u.username) : h("span", { class: "muted" }, fallback);
   box.replaceChildren(...(rows.length ? rows.map((r) => {
-    const kind = r.kind === "user" ? T("На человека") : r.kind === "chat" ? T("На группу или канал") : T("На сообщение");
+    const kind = r.kind === "user" ? T("На человека") : r.kind === "chat" ? T("На группу или канал") : r.kind === "clip" ? T("На клип") : r.kind === "clip_comment" ? T("На комментарий к клипу") : T("На сообщение");
     const close = async (e) => {
       e.currentTarget.disabled = true;
       const { error: err } = await sb.rpc("close_report", { p_id: r.id, p_note: null });
@@ -21832,7 +21838,9 @@ async function loadReports() {
       r.comment && h("div", { class: "tx" }, "«" + r.comment + "»"),
       h("div", { class: "small" }, r.kind === "chat" ? T("Владелец: ") : T("На кого: "), who(r.target, T("аккаунт недоступен"))),
       h("div", { class: "small" }, T("Кто пожаловался: "), who(r.reporter, T("аккаунт недоступен"))),
-      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: close }, T("Закрыть жалобу"))));
+      h("div", { class: "actions" },
+        r.target_clip && window.MClips ? h("button", { class: "btn ghost", type: "button", onclick: () => MClips.openClip(r.target_clip) }, T("Открыть клип")) : null,
+        h("button", { class: "btn", type: "button", onclick: close }, T("Закрыть жалобу"))));
   }) : [h("div", { class: "empty-note" }, error ? T("Не удалось загрузить жалобы.") : T("Открытых жалоб нет."))]));
 }
 
@@ -21945,6 +21953,7 @@ async function handleLink(hashArg) {
   if ((m = /^#g?approve-([0-9a-f-]{36})$/.exec(hash))) showApprove(m[1]);
   else if ((m = /^#c-([0-9a-f-]{36})$/.exec(hash))) openChatFromLink(m[1]);
   else if ((m = /^#gift-(\d{1,12})$/.exec(hash))) openGiftView(Number(m[1]));
+  else if ((m = /^#clip-(\d{1,15})$/.exec(hash))) { if (window.MClips) MClips.openClip(Number(m[1])); else toast(T("Клипы ещё загружаются — попробуйте через секунду")); }
   // NFT по ссылке «тип-номер»: у подарков коллекции Mestario в типе есть подчёркивание (M_cap-53)
   else if ((m = /^#([a-z][a-z0-9_]{1,30})-(\d{1,7})$/i.exec(hash))) openGiftView({ type: m[1].toLowerCase(), number: Number(m[2]) });
   else if ((m = /^#join-([0-9a-f]{16,64})$/.exec(hash))) {
@@ -21972,7 +21981,7 @@ window.addEventListener("hashchange", () => handleLink());
    адреса отдаёт 404.html, а он перекладывает путь в #… — дальше его разбирает handleLink.
    /support и /terms не используем: это настоящие страницы support.html и terms.html. */
 const ROUTER_ON = /^(www\.)?(mestario\.lol|mestario\.top|soroka\.lol)$|^127\.0\.0\.1$/.test(location.hostname) && !window.Capacitor;
-const ROUTE_APP = /^(settings(-[a-z]+)?|news|market|admin|help|profile)$/;
+const ROUTE_APP = /^(settings(-[a-z]+)?|news|clips|market|admin|help|profile)$/;
 const routeStack = [location.pathname];
 let routeBusy = false, routeSelfBack = false, routeT = 0;
 function routeNow() {
@@ -21986,6 +21995,7 @@ function routeNow() {
   if ($("dlgSupport").open) return "/help";
   if ($("dlgSettings").open) return "/settings" + (setPageNow && setPageNow !== "menu" ? "-" + setPageNow : "");
   if (window.MNews && MNews.isOpen()) return "/news";
+  if ($("pgClips").open) return "/clips";
   if (state.activeId) { const c = state.chats.get(state.activeId); return c && c.username ? "/@" + c.username : "/c-" + state.activeId; }
   return "/";
 }
@@ -22008,6 +22018,7 @@ function closeRouted(keep) {
   for (const id of ROUTED) if (id !== keep && $(id).open) shut($(id));
   if (keep !== "dlgSettings" && $("dlgSettings").open) shut($("dlgSettings"));
   if (keep !== "news" && window.MNews) MNews.close();
+  if (keep !== "clips") $("pgClips").close();
 }
 // открыть экран по адресу: кнопки браузера «назад/вперёд» и ссылки вида mestario.lol/settings
 async function applyRoute(path) {
@@ -22025,6 +22036,7 @@ async function applyRoute(path) {
       if (setPageNow !== pg) showSetPage(pg);
     }
     else if (seg === "news") { closeRouted("news"); if (window.MNews && !MNews.isOpen()) $("tabNews").click(); }
+    else if (seg === "clips") { closeRouted("clips"); if (!$("pgClips").open) $("tabClips").click(); }
     else if (seg === "market") { closeRouted("dlgMarket"); if (!$("dlgMarket").open) $("btnMarket").click(); }
     else if (seg === "admin") { closeRouted("dlgAdmin"); if (state.isAdmin && !$("dlgAdmin").open) $("btnAdmin").click(); }
     else if (seg === "help") { closeRouted("dlgSupport"); if (!$("dlgSupport").open) openSupport(); }
@@ -22151,6 +22163,7 @@ try { if (goneAcc) goneBoot(); else fastBoot(); } catch (e) { console.warn("boot
 <script>
 /* кошелёк — отдельным файлом; в приложении (встроенный интерфейс) берём его с сайта */
 (function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "wallet.js?v=c674ea31"; document.body.append(s); })();
+(function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "clips.js?v=e88ca36f"; s.onload = function () { if (ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe($("pgClips"), { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
 (function () { var s = document.createElement("script"); s.src = (window.Capacitor || location.hostname === "localhost" && !/^https?:$/.test(location.protocol) || location.hostname === "localhost" && /Android/i.test(navigator.userAgent) ? "https://mestario.lol/" : "") + "news.js?v=ab7f6588"; s.onload = function () { if (window.MNews && ROUTER_ON) { var mo = new MutationObserver(function () { routeSync(); }); mo.observe(MNews.page, { attributes: true, attributeFilter: ["hidden"] }); } }; document.body.append(s); })();
 </script>
 </body>
