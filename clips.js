@@ -234,6 +234,9 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
 .cl-snd-head { display: flex; gap: 16px; align-items: center; }
 .cl-snd-art { position: relative; flex: none; width: 112px; height: 112px; border-radius: 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, var(--accent, #19c3b5), #2fb8ff 55%, #7a5cff); box-shadow: 0 14px 34px -14px color-mix(in srgb, var(--accent, #19c3b5) 80%, transparent); }
 .cl-snd-art > svg { width: 46px; height: 46px; }
+.cl-snd-art.img > img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px; }
+.cl-am { font-size: 14px; font-weight: 600; color: #fa2d48; text-decoration: none; }
+.cl-sart { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
 .cl-snd-art .cl-sp { position: absolute; right: -8px; bottom: -8px; }
 .cl-snd-info { display: grid; gap: 8px; min-width: 0; justify-items: start; }
 .cl-snd-t { display: flex; gap: 6px; align-items: center; min-width: 0; flex-wrap: wrap; }
@@ -393,7 +396,10 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     if (c.sound && c.sound.kind === "clip" && c.sound.clip_id && c.sound.clip_id !== c.id) tickets.set(c.sound.clip_id, Date.now() + 15 * 60 * 1000);
   }
   // адрес звука: своя музыка — открытый файл; звук из видео — подписанная ссылка на это видео
+  const appleUrl = (u) => (typeof appleAudio === "function" ? appleAudio(u) : u);
+  const artBig = (u) => String(u || "").replace(/\/\d+x\d+bb\./, "/300x300bb.");
   async function soundSrc(snd, viaClip) {
+    if (snd.kind === "apple") return appleUrl(snd.path);
     if (snd.kind === "file") return pubUrl(SUPABASE_URL + "/storage/v1/object/public/clip_sounds/", snd.path);
     const hit = urls.get(snd.clip_id);
     if (hit && hit.exp > Date.now()) return hit.url;
@@ -1311,7 +1317,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
     if (!s) { toast(T("Звук недоступен")); return; }
     const title = h("h2", {}, s.title);
     const titleBox = h("div", { class: "cl-snd-t" }, title);
-    if (s.mine) titleBox.append(h("button", { class: "icon-btn", type: "button", "aria-label": T("Переименовать"), onclick: () => {
+    if (s.mine && s.kind !== "apple") titleBox.append(h("button", { class: "icon-btn", type: "button", "aria-label": T("Переименовать"), onclick: () => {
       const inp = h("input", { class: "input", maxlength: "80", value: s.title });
       const ok = h("button", { class: "btn", type: "button" }, T("Сохранить"));
       ok.addEventListener("click", async () => {
@@ -1324,13 +1330,15 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       inp.focus();
     } }, icon("pen")));
     const grid = h("div", { class: "cl-grid" });
-    const by = s.user ? "@" + s.user.username : "";
+    const apple = s.kind === "apple";
+    const by = apple ? (s.artist || "") + " · Apple Music" : s.user ? "@" + s.user.username : "";
     rc(sndDlg, h("div", { class: "dlg" },
       h("div", { class: "cl-sr-head" }, h("button", { class: "icon-btn", type: "button", "aria-label": T("Назад"), onclick: () => sndDlg.close() }, icon("back")), h("b", { style: "flex:1" }, T("Звук"))),
       h("div", { class: "cl-snd-head" },
-        h("div", { class: "cl-snd-art" }, sv("note"), s.ok ? prevBtn(s) : null),
+        h("div", { class: "cl-snd-art" + (apple && s.artwork ? " img" : "") }, apple && s.artwork ? h("img", { src: artBig(s.artwork), alt: "", referrerpolicy: "no-referrer" }) : sv("note"), s.ok ? prevBtn(s) : null),
         h("div", { class: "cl-snd-info" }, titleBox,
           h("div", { class: "hint" }, by + (by ? " · " : "") + cnum(s.clips) + " " + plural(Number(s.clips) || 0, T("клип"), T("клипа"), T("клипов"))),
+          apple && s.track_url ? h("a", { class: "cl-am", href: s.track_url, target: "_blank", rel: "noopener" }, T("Слушать в Apple Music") + " ↗") : null,
           s.ok ? h("button", { class: "btn", type: "button", onclick: () => { sndDlg.close(); pickVideo(null, s); } }, "🎬 " + T("Использовать звук"))
             : h("div", { class: "hint" }, T("Звук сейчас недоступен: клип, из которого он взят, удалён или скрыт")))),
       h("div", { class: "set-label", style: "margin:0" }, T("Клипы с этим звуком")),
@@ -1348,6 +1356,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
   function musicText(c) {
     const a = c.author || {}, snd = c.sound;
     if (!snd) return T("Оригинальный звук · ") + (a.display_name || a.username || "");
+    if (snd.kind === "apple") return snd.title + (snd.artist ? " · " + snd.artist : "");
     const who = snd.user ? snd.user.display_name || snd.user.username : "";
     return snd.title + (who ? " · " + who : "");
   }
@@ -1360,28 +1369,60 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
   const audIn = h("input", { type: "file", accept: "audio/*", hidden: true, id: "clAudioIn" });
   document.body.append(audIn);
   function pickSound(cb) {
-    let mine = false, t = 0;
+    let mine = false, am = false, t = 0;
     const input = h("input", { class: "input", type: "search", placeholder: T("Название звука"), maxlength: "80" });
     const list = h("div", { class: "cl-coms" });
     const seg = h("div", { class: "seg", role: "tablist" },
-      h("button", { type: "button", role: "tab", "aria-checked": "true", onclick: (e) => { mine = false; mark(e); load(); } }, T("Популярные")),
-      h("button", { type: "button", role: "tab", "aria-checked": "false", onclick: (e) => { mine = true; mark(e); load(); } }, T("Мои")));
+      h("button", { type: "button", role: "tab", "aria-checked": "true", onclick: (e) => { mine = false; am = false; mark(e); load(); } }, T("Популярные")),
+      h("button", { type: "button", role: "tab", "aria-checked": "false", onclick: (e) => { mine = false; am = true; mark(e); load(); input.focus(); } }, "Apple Music"),
+      h("button", { type: "button", role: "tab", "aria-checked": "false", onclick: (e) => { mine = true; am = false; mark(e); load(); } }, T("Мои")));
     function mark(e) { for (const b of seg.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); }
     const choose = (snd) => { stopPrev(); pickDlg.close(); cb(snd); };
     function row(snd) {
+      if (snd.kind === "apple") return h("div", { class: "cl-srow" }, prevBtn(snd),
+        snd.artwork ? h("img", { class: "cl-sart", src: snd.artwork, alt: "", referrerpolicy: "no-referrer" }) : null,
+        h("div", { class: "cl-srow-t" }, h("b", {}, snd.title), h("span", {}, (snd.artist || "") + (snd.uses ? " · " + cnum(snd.uses) + " " + plural(Number(snd.uses) || 0, T("клип"), T("клипа"), T("клипов")) : " · Apple Music"))),
+        h("button", { class: "btn ghost", type: "button", onclick: () => choose(snd) }, T("Выбрать")));
       const by = snd.user ? "@" + snd.user.username : "";
       return h("div", { class: "cl-srow" }, prevBtn(snd),
         h("div", { class: "cl-srow-t" }, h("b", {}, snd.title), h("span", {}, by + (by ? " · " : "") + cnum(snd.uses) + " " + plural(Number(snd.uses) || 0, T("клип"), T("клипа"), T("клипов")))),
         h("button", { class: "btn ghost", type: "button", onclick: () => choose(snd) }, T("Выбрать")));
     }
+    // песня из Apple Music: отрывок с серверов Apple; в базе — общий звук на всех
+    async function chooseApple(x, btn) {
+      btn.disabled = true;
+      try {
+        const snd = await rpc("sound_apple", { p_track: x.trackId, p_title: String(x.trackName || "").slice(0, 80), p_artist: String(x.artistName || "").slice(0, 120),
+          p_preview: x.previewUrl, p_artwork: x.artworkUrl100 || null, p_url: x.trackViewUrl ? String(x.trackViewUrl).replace(/[?&]uo=\d+/, "") : null, p_dur: x.trackTimeMillis ? Math.min(30, x.trackTimeMillis / 1000) : 30 });
+        choose(snd);
+      } catch (e) { btn.disabled = false; toast(/bad preview/.test(String(e && e.message)) ? T("У этой песни нет отрывка — выберите другую") : errText(e)); }
+    }
+    async function loadApple() {
+      const q = input.value.trim();
+      if (q.length < 2) { rc(list, h("div", { class: "cl-note" }, T("Найдите песню или исполнителя в каталоге Apple Music"))); return; }
+      rc(list, h("div", { class: "cl-note" }, T("Ищем в Apple Music…")));
+      try {
+        const res = typeof appleSearch === "function" ? await appleSearch(q, en() ? "us" : "ru") : [];
+        if (!am || input.value.trim() !== q) return;
+        rc(list, ...(res.length ? res.slice(0, 25).map((x) => {
+          const pv = { id: "a" + x.trackId, local: appleUrl(x.previewUrl), kind: "apple" };
+          const b = h("button", { class: "btn ghost", type: "button" }, T("Выбрать"));
+          b.addEventListener("click", () => chooseApple(x, b));
+          return h("div", { class: "cl-srow" }, prevBtn(pv),
+            x.artworkUrl100 ? h("img", { class: "cl-sart", src: x.artworkUrl100, alt: "", referrerpolicy: "no-referrer" }) : null,
+            h("div", { class: "cl-srow-t" }, h("b", {}, x.trackName || ""), h("span", {}, (x.artistName || "") + (x.trackExplicitness === "explicit" ? " · 🅴" : ""))), b);
+        }) : [h("div", { class: "cl-note" }, T("Ничего не нашли"))]));
+      } catch (e) { rc(list, h("div", { class: "cl-note" }, T("Apple Music сейчас не отвечает — попробуйте позже"))); }
+    }
     async function load() {
+      if (am) return loadApple();
       rc(list, h("div", { class: "cl-note" }, T("Загружаем…")));
       try {
         const rows = await rpc("sounds_list", { p_q: input.value.trim(), p_mine: mine, p_limit: 40 }) || [];
         rc(list, ...(rows.length ? rows.map(row) : [h("div", { class: "cl-note" }, mine ? T("У вас пока нет звуков. Опубликуйте видео или добавьте свою музыку.") : T("Ничего не нашли"))]));
       } catch (e) { rc(list, h("div", { class: "cl-note" }, errText(e))); }
     }
-    input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, 300); });
+    input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, am ? 450 : 300); });
     // своя музыка: файл + название
     const upBox = h("div", { class: "cl-upmus" });
     const upBtn = h("button", { class: "btn ghost", type: "button", onclick: () => audIn.click() }, "＋ " + T("Своя музыка (файл)"));
@@ -1528,7 +1569,7 @@ dialog.cl-snd .dlg { display: grid; gap: 14px; align-content: start; padding: 12
       h("span", { class: "hint" }, T("Другие смогут найти ваш звук по названию и снять с ним свой клип")));
     function paintSnd() {
       const label = snd ? snd.title : o.kind === "video" ? (sTitle.value.trim() || T("Оригинальный звук")) : T("Без звука");
-      const sub = snd ? (snd.local ? T("Ваша музыка — загрузится вместе с клипом") : snd.user ? "@" + snd.user.username : "") : o.kind === "video" ? T("Звук из вашего видео") : T("Добавьте музыку — фото будут листаться под неё");
+      const sub = snd ? (snd.kind === "apple" ? (snd.artist || "") + " · Apple Music" : snd.local ? T("Ваша музыка — загрузится вместе с клипом") : snd.user ? "@" + snd.user.username : "") : o.kind === "video" ? T("Звук из вашего видео") : T("Добавьте музыку — фото будут листаться под неё");
       rc(sRow, 
         h("span", { class: "cl-cp-sndic" }, sv("note")),
         h("div", { class: "cl-srow-t" }, h("b", {}, label), h("span", {}, sub)),
